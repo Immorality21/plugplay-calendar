@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Widget harness</title>
+    <style>
+      body {
+        font: 16px/1.5 system-ui, sans-serif;
+        margin: 0;
+        padding: 32px 20px 80px;
+        color: #111827;
+      }
+      main { max-width: 760px; margin-inline: auto; }
+      h1 { font-size: 1.25rem; margin: 0 0 4px; }
+      .lede { color: #6b7280; margin: 0 0 28px; }
+      fieldset { border: 1px solid #d1d5db; border-radius: 8px; margin: 0 0 28px; padding: 14px 16px; }
+      legend { font-size: 0.8125rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: #6b7280; }
+      label { display: block; font-size: 0.875rem; margin-bottom: 10px; }
+      input, select { font: inherit; padding: 6px 8px; border: 1px solid #d1d5db; border-radius: 6px; }
+      input[type='text'] { width: 22rem; max-width: 100%; }
+      code { background: #f3f4f6; padding: 1px 5px; border-radius: 4px; font-size: 0.875em; }
+      .missing { background: #fef3c7; border: 1px solid #fcd34d; border-radius: 8px; padding: 12px 14px; }
+
+      /* Proves the one channel a host page has into the widget's styling. Custom
+         properties inherit through the shadow boundary; nothing else crosses it. */
+      .themed {
+        --pp-accent: #8a6a4f;
+        --pp-accent-text: #fffaf3;
+        --pp-radius: 2px;
+        --pp-font: Georgia, 'Times New Roman', serif;
+        --pp-line: #d9c9b6;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Widget harness</h1>
+      <p class="lede">
+        A blank page to develop the widget against. The salon site that shows it in a real
+        context is phase 5 &mdash; this is not that, and should not stand in for it.
+      </p>
+
+      <fieldset>
+        <legend>Settings</legend>
+        <form method="get">
+          <label>
+            Publishable key
+            <br />
+            <input type="text" name="key" id="key" placeholder="pk_test_…" />
+          </label>
+          <label>
+            Mode
+            <br />
+            <select name="mode" id="mode">
+              <option value="inline">inline</option>
+              <option value="modal">modal</option>
+            </select>
+          </label>
+          <label>
+            <input type="checkbox" name="theme" id="theme" value="1" />
+            Apply host theme variables
+          </label>
+          <button type="submit">Reload</button>
+        </form>
+        <p style="font-size: 0.875rem; color: #6b7280; margin-bottom: 0">
+          Get a key from <code>dotnet run --project src/PlugPlay.Api -- --seed</code>. The
+          API is expected on <code>http://localhost:5080</code>, which is also one of the
+          origins the seeded key allows.
+        </p>
+      </fieldset>
+
+      <div id="mount"></div>
+    </main>
+
+    <script type="module">
+      // In production this page would carry one classic script tag with the attributes
+      // below, pasted by the salon. Here the key comes from the query string so that
+      // reseeding does not mean editing a file, and the script is a module because that is
+      // what Vite serves in development. Only one widget per page: `document.currentScript`
+      // is null for module scripts, so a second tag would resolve to the first one.
+      const params = new URLSearchParams(location.search);
+      const key = params.get('key') ?? '';
+      const mode = params.get('mode') === 'modal' ? 'modal' : 'inline';
+      const themed = params.get('theme') === '1';
+
+      document.getElementById('key').value = key;
+      document.getElementById('mode').value = mode;
+      document.getElementById('theme').checked = themed;
+
+      const mount = document.getElementById('mount');
+
+      if (themed) {
+        mount.classList.add('themed');
+      }
+
+      if (!key) {
+        mount.innerHTML =
+          '<p class="missing">No key yet. Seed the database, paste the key above and reload.</p>';
+      } else {
+        const script = document.createElement('script');
+        script.type = 'module';
+        script.src = '/src/main.ts';
+        script.dataset.key = key;
+        script.dataset.api = 'http://localhost:5080';
+        script.dataset.mode = mode;
+        script.dataset.label = 'Book at Salon Maria';
+        mount.append(script);
+      }
+    </script>
+  </body>
+</html>
