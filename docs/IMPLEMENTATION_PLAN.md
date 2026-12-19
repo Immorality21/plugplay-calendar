@@ -177,7 +177,9 @@ page.
 
 There is a one-page visual of this schedule at
 <https://claude.ai/artifact/XYHfx5KwL629UwuPwmVi5t>. It carries no detail of its own and
-exists only to show where the work stands at a glance.
+exists only to show where the work stands at a glance. Its source is
+[`roadmap.html`](roadmap.html) in this folder, so editing it is an ordinary repository
+change rather than something only the person who first published it can do.
 
 **Keep it in step with this table.** Whenever a phase changes state here, update the
 artifact in the same change, and whenever something moves into or out of "Left out for
