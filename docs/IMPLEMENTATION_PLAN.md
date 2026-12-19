@@ -141,27 +141,55 @@ the context changes shape, and the hand-written constraint SQL keeps matching.
 Target for the first working version is phase 4: a real booking taken from a plain HTML
 page.
 
+There is a one-page visual of this schedule at
+<https://claude.ai/artifact/XYHfx5KwL629UwuPwmVi5t>. It carries no detail of its own and
+exists only to show where the work stands at a glance.
+
+**Keep it in step with this table.** Whenever a phase changes state here, update the
+artifact in the same change, and whenever something moves into or out of "Left out for
+now", move its chip too. A roadmap picture that disagrees with the plan is worse than no
+picture, because it is the one people look at first and the one nobody thinks to check.
+
 | # | Phase | State |
 |---|---|---|
 | 1 | Foundation | Done |
-| 2 | Data model and availability engine | In review |
-| 3 | Booking API | Next |
-| 4 | Embeddable widget | Target for a working demo |
+| 2 | Data model and availability engine | Done |
+| 3 | Booking API | In review |
+| 4 | Embeddable widget | Next, and the target for a working demo |
 | 5 | Dashboard and onboarding | Planned |
 | 6 | Google / Microsoft / ICS sync | Planned |
 | 7 | Billing, observability, CI/CD | Planned |
 
 ### Phase 3, booking API
 
-- `GET /v1/public/availability`, slot list for a service over a date range.
-- `POST /v1/public/bookings`, catching Postgres `23P01` and returning 409 with "that slot
-  has just gone".
-- `GET` and `DELETE /v1/public/bookings/{manageToken}`, the customer's cancel link, which
-  needs no account.
-- A publishable key per tenant, with allowed origins and a rate limit, so a key lifted
-  from a page's source is useless from anywhere else.
-- Integration tests against a real Postgres container, including two concurrent requests
-  for one slot where exactly one must win.
+Built. Four endpoints under `/v1/public`, in two groups with different credentials.
+
+Behind the widget key:
+
+- `GET /availability`, slot list for a service over a date range, capped at 62 days.
+- `POST /bookings`, which re-runs availability as a courtesy check and turns Postgres
+  `23P01` into 409 "that slot has just gone".
+
+Behind the manage token instead, because a link in an inbox is not opened from a page
+running the widget:
+
+- `GET /bookings/{manageToken}`.
+- `DELETE /bookings/{manageToken}`, which flips the status and keeps the row.
+
+The key carries an origin allow-list and a per-key rate limit. The allow-list stops a key
+lifted from one salon's page source being embedded on another site; it does not stop a
+script calling the API with no `Origin` header at all, and is not meant to. Rate limiting
+and the key's low privilege bound the rest.
+
+Bookings are created `Confirmed`, because nothing sends mail yet. Phase 5 adds the
+confirmation email and `Pending` becomes the state a booking waits in for it.
+
+Reschedule is deliberately not here. Cancel-and-rebook covers it for now, and the open
+question below has to be settled before a real reschedule endpoint is worth writing.
+
+Eighteen integration tests run against a Postgres container started per run, applying the
+real migrations so the exclusion constraint is present. One fires eight concurrent
+bookings at a single slot and asserts exactly one winner, seven clean 409s and no 5xx.
 
 ### Phase 4, widget
 
@@ -217,8 +245,9 @@ and kept working, so they wait until there is a reason.
 
 These need an answer before the phase that depends on them.
 
-1. Reschedule, phase 3. Does moving a booking keep its id and manage token, or cancel and
-   recreate? This decides what the customer's emailed link resolves to afterwards.
+1. Reschedule, phase 4 or 5. Does moving a booking keep its id and manage token, or cancel
+   and recreate? This decides what the customer's emailed link resolves to afterwards.
+   Phase 3 ships cancel only, so the question is still open.
 2. Widget versioning, phase 4. Is `w.js` evergreen, so fixes are instant but a bad release
    breaks live sites, or pinned per tenant, which is safe but leaves old versions running
    forever?
