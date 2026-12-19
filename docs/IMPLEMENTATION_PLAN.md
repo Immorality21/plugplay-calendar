@@ -130,6 +130,27 @@ has to say so with `IgnoreQueryFilters()`.
 Database-per-tenant was rejected because it makes migrations and the free tier painful. It
 stays an option for a customer with a contractual isolation requirement.
 
+Be clear about what this is and is not. The database enforces nothing: every tenant shares
+the same tables under the same role, there is no row level security, and no policy would
+stop a stray `IgnoreQueryFilters()` or a hand-written `SELECT` from returning everything.
+The separation is one query filter in application code.
+
+Three things keep that honest. The filter is attached by reflection to every entity
+implementing `ITenantScoped`, so a new table cannot quietly miss it. It fails closed, so a
+forgotten tenant yields nothing instead of everything. And `TenantIsolationTests` seeds a
+second business and asserts, from both sides, that neither can see the other, with each
+assertion paired with a check that the other tenant's rows really are in the table. An
+isolation test against an empty database passes for the wrong reason.
+
+The failure mode left open is a new entity that forgets `ITenantScoped` entirely. It then
+gets no filter and is silently global.
+
+Moving enforcement into Postgres means row level security with a policy per table and
+`SET LOCAL app.tenant_id` per transaction. Two details make it more than a one-liner: the
+application currently connects as a superuser, and superusers bypass RLS outright; it also
+owns the tables, and owners bypass RLS unless the policy is declared `FORCE`. Doing it
+properly means a separate, unprivileged application role, which belongs with phase 7.
+
 ### Instants, not local times
 
 Every stored timestamp is UTC (`timestamptz`). Each tenant stores an IANA zone id such as
