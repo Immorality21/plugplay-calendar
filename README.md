@@ -20,9 +20,9 @@ decisions, the reasoning, and what is deliberately left out for now.
 | Phase | Scope | State |
 |---|---|---|
 | 1 | Foundation: solution, build config, dev stack | Done |
-| 2 | Data model, persistence, availability engine | In review |
-| 3 | Booking API | Next |
-| 4 | Embeddable widget | Target for a working demo |
+| 2 | Data model, persistence, availability engine | Done |
+| 3 | Booking API | In review |
+| 4 | Embeddable widget | Next, and the target for a working demo |
 | 5 | Dashboard and onboarding | |
 | 6 | Google / Microsoft / ICS sync | |
 | 7 | Billing, observability, CI/CD | |

@@ -9,6 +9,12 @@ namespace PlugPlay.Domain.Scheduling;
 public static class TimeZoneExtensions
 {
     /// <summary>Resolves a local date and wall-clock time to a single instant.</summary>
+    /// <remarks>
+    /// Returned normalised to UTC, not carrying the zone's offset. The value is an instant,
+    /// so the offset is noise, and Npgsql rejects a DateTimeOffset parameter whose offset
+    /// is anything but zero when the column is timestamptz. Normalising here keeps that
+    /// from having to be remembered at every call site that touches the database.
+    /// </remarks>
     public static DateTimeOffset ToInstant(this TimeZoneInfo zone, DateOnly date, TimeOnly time)
     {
         ArgumentNullException.ThrowIfNull(zone);
@@ -28,7 +34,7 @@ public static class TimeZoneExtensions
             ? zone.GetAmbiguousTimeOffsets(local).Max()
             : zone.GetUtcOffset(local);
 
-        return new DateTimeOffset(local, offset);
+        return new DateTimeOffset(local, offset).ToUniversalTime();
     }
 
     /// <summary>The tenant-local calendar date an instant falls on.</summary>

@@ -83,6 +83,40 @@ Microservices were considered and rejected. The operational cost is not worth pa
 before the first customer, and these module boundaries would allow an extraction later if
 one were ever needed.
 
+### Minimal APIs, not controllers
+
+Controllers would be the more conventional choice and would work fine. Three things
+decided it the other way here.
+
+The architecture is organised by feature, not by layer. A `BookingsController` holding
+create-and-cancel, next to an `AvailabilityController`, groups code by technical shape
+again, which is the thing the project structure was chosen to avoid. With an endpoint per
+file, the route, the handler, the request and the response for one use case sit together,
+and a change to how booking works touches one file.
+
+The widget key check is a group concern, and groups are what minimal APIs are good at.
+`MapGroup("/v1/public").AddEndpointFilter<WidgetKeyFilter>()` applies it to every endpoint
+inside and is visible on the line that creates the group. The two groups differ in exactly
+one respect, which credential they accept, and that difference is readable in four lines.
+The controller equivalent is a filter attribute plus a convention for where it is applied.
+
+The usual argument for controllers is `[ApiController]`'s automatic model validation,
+which is a real advantage over hand-written checks. .NET 10 closed that gap:
+`AddValidation()` gives minimal APIs the same DataAnnotations-driven 400 with field
+errors, so `CreateBookingRequest` carries `[Required]` and `[EmailAddress]` and the
+handler is left with the rules an attribute cannot express, such as whether the slot is
+free.
+
+What minimal APIs cost, and how it is paid: controllers are discovered automatically,
+whereas endpoints have to be registered somewhere. Left alone that turns `Program` into a
+list of every route in the system. Each area therefore exposes one extension
+(`MapPublicApi`, `MapHealthEndpoints`), so `Program` names areas and the routes stay in
+the feature folders.
+
+One thing attributes still do better: a value type cannot be checked for absence, so an
+omitted `start` arrives as `default` and needs an explicit guard. Worth knowing rather
+than worth switching for.
+
 ### Shared database, fail-closed tenant filters
 
 Every tenant-scoped entity implements `ITenantScoped`. `AppDbContext` attaches a
@@ -141,27 +175,64 @@ the context changes shape, and the hand-written constraint SQL keeps matching.
 Target for the first working version is phase 4: a real booking taken from a plain HTML
 page.
 
+There is a one-page visual of this schedule at
+<https://claude.ai/artifact/XYHfx5KwL629UwuPwmVi5t>. It carries no detail of its own and
+exists only to show where the work stands at a glance. Its source is
+[`roadmap.html`](roadmap.html) in this folder, so editing it is an ordinary repository
+change rather than something only the person who first published it can do.
+
+**Keep it in step with this table.** Whenever a phase changes state here, update the
+artifact in the same change, and whenever something moves into or out of "Left out for
+now", move its chip too. A roadmap picture that disagrees with the plan is worse than no
+picture, because it is the one people look at first and the one nobody thinks to check.
+
 | # | Phase | State |
 |---|---|---|
 | 1 | Foundation | Done |
-| 2 | Data model and availability engine | In review |
-| 3 | Booking API | Next |
-| 4 | Embeddable widget | Target for a working demo |
+| 2 | Data model and availability engine | Done |
+| 3 | Booking API | In review |
+| 4 | Embeddable widget | Next, and the target for a working demo |
 | 5 | Dashboard and onboarding | Planned |
 | 6 | Google / Microsoft / ICS sync | Planned |
 | 7 | Billing, observability, CI/CD | Planned |
 
 ### Phase 3, booking API
 
-- `GET /v1/public/availability`, slot list for a service over a date range.
-- `POST /v1/public/bookings`, catching Postgres `23P01` and returning 409 with "that slot
-  has just gone".
-- `GET` and `DELETE /v1/public/bookings/{manageToken}`, the customer's cancel link, which
-  needs no account.
-- A publishable key per tenant, with allowed origins and a rate limit, so a key lifted
-  from a page's source is useless from anywhere else.
-- Integration tests against a real Postgres container, including two concurrent requests
-  for one slot where exactly one must win.
+Built. Four endpoints across two surfaces, split by which credential they accept.
+
+`/v1/public`, behind the widget key:
+
+- `GET /availability`, slot list for a service over a date range, capped at 62 days.
+- `POST /bookings`, which re-runs availability as a courtesy check and turns Postgres
+  `23P01` into 409 "that slot has just gone".
+
+`/v1/manage`, behind the manage token in the path, because a link in an inbox is not
+opened from a page running the widget:
+
+- `GET /bookings/{manageToken}`.
+- `DELETE /bookings/{manageToken}`, which flips the status and keeps the row.
+
+The two live under different prefixes so that prefix, route group and credential line up.
+They were both under `/v1/public` to begin with, told apart by group alone, which left
+`POST /v1/public/bookings` needing a key while `DELETE /v1/public/bookings/{token}` did
+not, with nothing in the URL to say so. The prefix is the only part of a request a reader
+sees before making it, so it is the right place for that boundary. `PublicApi.ManagePrefix`
+is a constant because phase 5 has to build the same link into an email.
+
+The key carries an origin allow-list and a per-key rate limit. The allow-list stops a key
+lifted from one salon's page source being embedded on another site; it does not stop a
+script calling the API with no `Origin` header at all, and is not meant to. Rate limiting
+and the key's low privilege bound the rest.
+
+Bookings are created `Confirmed`, because nothing sends mail yet. Phase 5 adds the
+confirmation email and `Pending` becomes the state a booking waits in for it.
+
+Reschedule is deliberately not here. Cancel-and-rebook covers it for now, and the open
+question below has to be settled before a real reschedule endpoint is worth writing.
+
+Eighteen integration tests run against a Postgres container started per run, applying the
+real migrations so the exclusion constraint is present. One fires eight concurrent
+bookings at a single slot and asserts exactly one winner, seven clean 409s and no 5xx.
 
 ### Phase 4, widget
 
@@ -217,8 +288,9 @@ and kept working, so they wait until there is a reason.
 
 These need an answer before the phase that depends on them.
 
-1. Reschedule, phase 3. Does moving a booking keep its id and manage token, or cancel and
-   recreate? This decides what the customer's emailed link resolves to afterwards.
+1. Reschedule, phase 4 or 5. Does moving a booking keep its id and manage token, or cancel
+   and recreate? This decides what the customer's emailed link resolves to afterwards.
+   Phase 3 ships cancel only, so the question is still open.
 2. Widget versioning, phase 4. Is `w.js` evergreen, so fixes are instant but a bad release
    breaks live sites, or pinned per tenant, which is safe but leaves old versions running
    forever?

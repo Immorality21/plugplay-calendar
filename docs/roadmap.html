@@ -1,0 +1,391 @@
+<!--
+  Source for the build-schedule page published at
+  https://claude.ai/artifact/XYHfx5KwL629UwuPwmVi5t
+
+  Keep this in step with the phase table in IMPLEMENTATION_PLAN.md: change one, change the
+  other in the same commit. See the note beside that table for why.
+
+  Deliberately a fragment, with no doctype, <html>, <head> or <body>. The artifact host
+  wraps it at publish time and supplies the charset and viewport meta plus a small reset.
+  Browsers are lenient enough that opening this file directly still renders correctly,
+  which is good enough for checking a change before publishing it.
+-->
+<title>PlugPlay Build Schedule</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+3:wght@400;600&display=swap">
+
+<style>
+  /* ---- Light palette: the complete token set lives here ---------------- */
+  :root {
+    --ground:        #f4f6f9;   /* paper, biased cool like a printed rota  */
+    --surface:       #ffffff;
+    --surface-sunk:  #eceff4;
+    --rule:          #d3dae3;
+    --rule-soft:     #e3e8ee;
+    --ink:           #1a2232;   /* slate-indigo, not black                 */
+    --ink-soft:      #5a6578;
+    --ink-faint:     #8b95a6;
+    --now:           #d1495b;   /* the calendar now-line. Used nowhere else */
+    --done:          #4a7c6a;
+    --shadow:        0 1px 2px rgba(26, 34, 50, .06);
+
+    color-scheme: light dark;
+  }
+
+  /* System-dark (nothing stamped) and explicit dark both land here.
+     Guarded so an explicit light choice beats a dark OS. */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground:       #161b26;
+      --surface:      #1e2431;
+      --surface-sunk: #11151e;
+      --rule:         #343d4e;
+      --rule-soft:    #2a3240;
+      --ink:          #e6eaf1;
+      --ink-soft:     #a3adbe;
+      --ink-faint:    #6d7889;
+      --now:          #e86a7b;
+      --done:         #6fae97;
+      --shadow:       0 1px 2px rgba(0, 0, 0, .3);
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --ground:       #161b26;
+    --surface:      #1e2431;
+    --surface-sunk: #11151e;
+    --rule:         #343d4e;
+    --rule-soft:    #2a3240;
+    --ink:          #e6eaf1;
+    --ink-soft:     #a3adbe;
+    --ink-faint:    #6d7889;
+    --now:          #e86a7b;
+    --done:         #6fae97;
+    --shadow:       0 1px 2px rgba(0, 0, 0, .3);
+  }
+
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    font-family: "Source Sans 3", ui-sans-serif, system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page {
+    max-width: 660px;
+    margin-inline: auto;
+    padding-inline: 20px;
+    padding-block: 56px 72px;
+  }
+
+  /* ---- Masthead -------------------------------------------------------- */
+  header { margin-bottom: 40px; }
+
+  h1 {
+    font-family: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+    font-optical-sizing: auto;
+    font-weight: 700;
+    font-size: clamp(1.75rem, 1.3rem + 2vw, 2.5rem);
+    line-height: 1.05;
+    letter-spacing: -.02em;
+    margin: 0 0 10px;
+    text-wrap: balance;
+  }
+
+  .standfirst {
+    color: var(--ink-soft);
+    margin: 0;
+    max-width: 46ch;
+  }
+
+  /* ---- The schedule ---------------------------------------------------- */
+  .schedule {
+    display: grid;
+    /* number gutter | rail | phase block */
+    grid-template-columns: 2.25rem 1px 1fr;
+    column-gap: 0;
+    row-gap: 10px;
+    align-items: stretch;
+  }
+
+  .num {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: .8125rem;
+    color: var(--ink-faint);
+    padding-top: 15px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* One continuous rule down the column, like the hour line in a diary. */
+  .rail {
+    background: var(--rule);
+    position: relative;
+  }
+
+  .phase {
+    background: var(--surface);
+    border: 1px solid var(--rule-soft);
+    border-left: none;
+    border-radius: 0 6px 6px 0;
+    padding: 13px 16px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+  }
+
+  .phase h2 {
+    font-family: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+    font-weight: 500;
+    font-size: 1.0625rem;
+    letter-spacing: -.01em;
+    margin: 0;
+  }
+
+  .phase p {
+    margin: 0;
+    color: var(--ink-faint);
+    font-size: .9375rem;
+    flex: 1 1 auto;
+  }
+
+  /* Shipped: recessed rather than decorated. */
+  .phase.is-done {
+    background: var(--surface-sunk);
+    box-shadow: none;
+  }
+  .phase.is-done h2 { color: var(--ink-soft); }
+
+  .tick {
+    color: var(--done);
+    font-size: .9375rem;
+    line-height: 1;
+  }
+
+  /* Not started: outline only, so weight increases as work approaches. */
+  .phase.is-later {
+    background: none;
+    box-shadow: none;
+    border-style: dashed;
+    border-left: none;
+  }
+  .phase.is-later h2 { color: var(--ink-soft); font-weight: 500; }
+
+  /* ---- The now line ---------------------------------------------------- */
+  /* Borrowed straight from a calendar's current-time marker: a dot on the
+     rail and a rule running across the row you are presently inside. */
+  .nowrow {
+    grid-column: 2 / 4;
+    position: relative;
+    height: 0;
+    margin: 2px 0;
+  }
+
+  .nowrow::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    height: 2px;
+    background: var(--now);
+    border-radius: 1px;
+  }
+
+  .nowrow::after {
+    content: "";
+    position: absolute;
+    left: -4px;
+    top: -3px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--now);
+  }
+
+  .nowlabel {
+    position: absolute;
+    right: 0;
+    top: -22px;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: .6875rem;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--now);
+  }
+
+  .phase.is-now {
+    border-color: var(--now);
+    border-left: 3px solid var(--now);
+    border-radius: 0 6px 6px 0;
+    margin-left: -3px;
+  }
+
+  /* ---- Milestone flag -------------------------------------------------- */
+  .flag {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: .6875rem;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    color: var(--ink);
+    background: var(--surface-sunk);
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    padding: 2px 7px;
+    white-space: nowrap;
+  }
+
+  .phase.is-target { border-style: solid; background: var(--surface); }
+  .phase.is-target h2 { color: var(--ink); }
+
+  /* Queued next: full weight, no accent. Sits between "now" and the dashed
+     phases so the column reads as a gradient of certainty. */
+  .phase.is-next { background: var(--surface); }
+
+  /* ---- Parked work ----------------------------------------------------- */
+  .later {
+    margin-top: 44px;
+    padding-top: 24px;
+    border-top: 1px solid var(--rule-soft);
+  }
+
+  .later h2 {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: .6875rem;
+    font-weight: 500;
+    letter-spacing: .11em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin: 0 0 14px;
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .chips li {
+    font-size: .875rem;
+    color: var(--ink-soft);
+    border: 1px dashed var(--rule);
+    border-radius: 999px;
+    padding: 3px 11px;
+  }
+
+  .chips li span {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: .75rem;
+    color: var(--ink-faint);
+    margin-left: 5px;
+  }
+
+  footer {
+    margin-top: 36px;
+    color: var(--ink-faint);
+    font-size: .875rem;
+  }
+
+  footer code {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: .8125rem;
+    color: var(--ink-soft);
+  }
+
+  /* ---- Narrow screens -------------------------------------------------- */
+  @media (max-width: 460px) {
+    .schedule { grid-template-columns: 1.75rem 1px 1fr; }
+    .page { padding-block: 40px 56px; }
+    .phase { padding: 11px 13px; }
+    .nowlabel { top: -20px; }
+  }
+</style>
+
+<div class="page">
+  <header>
+    <h1>Build schedule</h1>
+    <p class="standfirst">Seven phases. A booking taken from a plain HTML page is the first thing that counts as working.</p>
+  </header>
+
+  <div class="schedule">
+    <div class="num">01</div>
+    <div class="rail"></div>
+    <article class="phase is-done">
+      <span class="tick" aria-hidden="true">✓</span>
+      <h2>Foundation</h2>
+      <p>Solution, build config, dev stack</p>
+    </article>
+
+    <div class="num">02</div>
+    <div class="rail"></div>
+    <article class="phase is-done">
+      <span class="tick" aria-hidden="true">✓</span>
+      <h2>Data model</h2>
+      <p>Seven tables, availability engine</p>
+    </article>
+
+    <div class="nowrow">
+      <span class="nowlabel">in review</span>
+    </div>
+
+    <div class="num">03</div>
+    <div class="rail"></div>
+    <article class="phase is-now">
+      <h2>Booking API</h2>
+      <p>Four endpoints, 34 tests green</p>
+    </article>
+
+    <div class="num">04</div>
+    <div class="rail"></div>
+    <article class="phase is-target">
+      <h2>Widget</h2>
+      <p>One script tag, under 20&nbsp;KB</p>
+      <span class="flag">working demo</span>
+    </article>
+
+    <div class="num">05</div>
+    <div class="rail"></div>
+    <article class="phase is-later">
+      <h2>Dashboard</h2>
+      <p>Sign-up, hours, services</p>
+    </article>
+
+    <div class="num">06</div>
+    <div class="rail"></div>
+    <article class="phase is-later">
+      <h2>Calendar sync</h2>
+      <p>Google, Microsoft, ICS</p>
+    </article>
+
+    <div class="num">07</div>
+    <div class="rail"></div>
+    <article class="phase is-later">
+      <h2>Production</h2>
+      <p>Billing, telemetry, CI</p>
+    </article>
+  </div>
+
+  <section class="later">
+    <h2>Parked, with a phase to return at</h2>
+    <ul class="chips">
+      <li>Two-factor auth <span>07</span></li>
+      <li>Passkeys <span>07+</span></li>
+      <li>Social sign-in <span>05</span></li>
+      <li>GDPR export <span>07</span></li>
+      <li>Reschedule <span>04</span></li>
+      <li>Group bookings <span>on demand</span></li>
+      <li>Rooms &amp; equipment <span>on demand</span></li>
+      <li>Staff&ndash;service matrix <span>on demand</span></li>
+    </ul>
+  </section>
+
+  <footer>
+    Detail, decisions and trade-offs live in <code>docs/IMPLEMENTATION_PLAN.md</code>.
+  </footer>
+</div>
