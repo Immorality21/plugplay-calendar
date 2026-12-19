@@ -83,6 +83,40 @@ Microservices were considered and rejected. The operational cost is not worth pa
 before the first customer, and these module boundaries would allow an extraction later if
 one were ever needed.
 
+### Minimal APIs, not controllers
+
+Controllers would be the more conventional choice and would work fine. Three things
+decided it the other way here.
+
+The architecture is organised by feature, not by layer. A `BookingsController` holding
+create-and-cancel, next to an `AvailabilityController`, groups code by technical shape
+again, which is the thing the project structure was chosen to avoid. With an endpoint per
+file, the route, the handler, the request and the response for one use case sit together,
+and a change to how booking works touches one file.
+
+The widget key check is a group concern, and groups are what minimal APIs are good at.
+`MapGroup("/v1/public").AddEndpointFilter<WidgetKeyFilter>()` applies it to every endpoint
+inside and is visible on the line that creates the group. The two groups differ in exactly
+one respect, which credential they accept, and that difference is readable in four lines.
+The controller equivalent is a filter attribute plus a convention for where it is applied.
+
+The usual argument for controllers is `[ApiController]`'s automatic model validation,
+which is a real advantage over hand-written checks. .NET 10 closed that gap:
+`AddValidation()` gives minimal APIs the same DataAnnotations-driven 400 with field
+errors, so `CreateBookingRequest` carries `[Required]` and `[EmailAddress]` and the
+handler is left with the rules an attribute cannot express, such as whether the slot is
+free.
+
+What minimal APIs cost, and how it is paid: controllers are discovered automatically,
+whereas endpoints have to be registered somewhere. Left alone that turns `Program` into a
+list of every route in the system. Each area therefore exposes one extension
+(`MapPublicApi`, `MapHealthEndpoints`), so `Program` names areas and the routes stay in
+the feature folders.
+
+One thing attributes still do better: a value type cannot be checked for absence, so an
+omitted `start` arrives as `default` and needs an explicit guard. Worth knowing rather
+than worth switching for.
+
 ### Shared database, fail-closed tenant filters
 
 Every tenant-scoped entity implements `ITenantScoped`. `AppDbContext` attaches a

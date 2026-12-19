@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using PlugPlay.Api.Features.Availability;
@@ -170,6 +171,40 @@ public class BookingApiTests(BookingApiFixture fixture)
             "/v1/public/bookings",
             new CreateBookingRequest(
                 BookingApiFixture.ServiceId, LocalTime(ValidationDay, 12), "Someone", "not-an-email"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Reports_the_offending_field_when_validation_fails()
+    {
+        // Confirms the 400 comes from the annotations on CreateBookingRequest rather than
+        // from a hand-written check, by asserting the field name reaches the caller.
+        var response = await fixture.CreateWidgetClient().PostAsJsonAsync(
+            "/v1/public/bookings",
+            new CreateBookingRequest(
+                BookingApiFixture.ServiceId,
+                LocalTime(ValidationDay, 12),
+                new string('x', 500),
+                "not-an-email"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+        var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
+        Assert.NotNull(problem);
+        Assert.Contains(nameof(CreateBookingRequest.CustomerEmail), problem.Errors.Keys);
+        Assert.Contains(nameof(CreateBookingRequest.CustomerName), problem.Errors.Keys);
+    }
+
+    [Fact]
+    public async Task Rejects_a_booking_with_no_start_time()
+    {
+        // Start is a value type, so an omitted one arrives as default and no attribute
+        // catches it. It must still be a 400 and not a 409 about availability.
+        var response = await fixture.CreateWidgetClient().PostAsJsonAsync(
+            "/v1/public/bookings",
+            new CreateBookingRequest(
+                BookingApiFixture.ServiceId, default, "Someone", "someone@example.com"));
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }

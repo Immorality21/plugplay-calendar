@@ -28,9 +28,17 @@ public static class CreateBooking
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        if (Validate(request) is { } invalid)
+        // Name and email are checked by the validation filter from their annotations.
+        // Start is a value type, so an omitted one arrives as default rather than null and
+        // no attribute catches it; without this it would fall through to the slot lookup
+        // and be reported as a 409, which tells the caller the wrong thing about a request
+        // that was simply incomplete.
+        if (request.Start == default)
         {
-            return invalid;
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                [nameof(request.Start)] = ["A start time is required."],
+            });
         }
 
         var tenant = await db.Set<Tenant>().AsNoTracking().FirstOrDefaultAsync(ct);
@@ -137,28 +145,6 @@ public static class CreateBooking
             detail: detail,
             statusCode: StatusCodes.Status409Conflict);
 
-    private static IResult? Validate(CreateBookingRequest request)
-    {
-        var errors = new Dictionary<string, string[]>();
-
-        if (string.IsNullOrWhiteSpace(request.CustomerName))
-        {
-            errors[nameof(request.CustomerName)] = ["A name is required."];
-        }
-
-        if (string.IsNullOrWhiteSpace(request.CustomerEmail)
-            || !new EmailAddressAttribute().IsValid(request.CustomerEmail))
-        {
-            errors[nameof(request.CustomerEmail)] = ["A valid email address is required."];
-        }
-
-        if (request.Start == default)
-        {
-            errors[nameof(request.Start)] = ["A start time is required."];
-        }
-
-        return errors.Count > 0 ? Results.ValidationProblem(errors) : null;
-    }
 
     private static TimeZoneInfo ResolveZone(string timeZoneId)
     {
@@ -175,13 +161,22 @@ public static class CreateBooking
 
 /// <summary><see cref="Start"/> must be one of the start times the availability endpoint
 /// returned, sent back as received so there is no ambiguity about which offset was meant.</summary>
+/// <remarks>
+/// The lengths mirror the column widths in BookingConfiguration. Checking them here turns
+/// an oversized field into a 400 naming the field, instead of a 500 from Postgres
+/// rejecting the insert.
+/// </remarks>
 public sealed record CreateBookingRequest(
     Guid ServiceId,
     DateTimeOffset Start,
+    [property: Required, StringLength(200, MinimumLength = 1)]
     string CustomerName,
+    [property: Required, EmailAddress, StringLength(256)]
     string CustomerEmail,
     Guid? ResourceId = null,
+    [property: StringLength(32)]
     string? CustomerPhone = null,
+    [property: StringLength(2000)]
     string? Notes = null);
 
 public sealed record CreateBookingResponse(
