@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PlugPlay.Domain/PlugPlay.Domain.csproj" />
+    <Project Path="src/PlugPlay.Infrastructure/PlugPlay.Infrastructure.csproj" />
+    <Project Path="src/PlugPlay.Api/PlugPlay.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PlugPlay.Domain.Tests/PlugPlay.Domain.Tests.csproj" />
+    <Project Path="tests/PlugPlay.Api.Tests/PlugPlay.Api.Tests.csproj" />
+  </Folder>
+</Solution>

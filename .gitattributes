@@ -1,0 +1,27 @@
+# Normalise to LF in the repository and let Git check out native line endings.
+# Without this, a mixed Windows/macOS team produces diffs that are entirely whitespace.
+* text=auto
+
+*.cs      text diff=csharp
+*.csproj  text
+*.slnx    text
+*.props   text
+*.config  text
+*.json    text
+*.md      text
+*.razor   text
+*.ts      text
+*.js      text
+*.css     text
+*.html    text
+
+# Shell scripts must stay LF even when checked out on Windows, or they fail in a container.
+*.sh      text eol=lf
+Dockerfile text eol=lf
+*.yml     text eol=lf
+*.yaml    text eol=lf
+
+*.png     binary
+*.jpg     binary
+*.ico     binary
+*.woff2   binary
