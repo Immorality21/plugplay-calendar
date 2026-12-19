@@ -43,7 +43,12 @@ public static class CreateBooking
         }
 
         var zone = ResolveZone(tenant.TimeZoneId);
-        var localDate = zone.ToLocalDate(request.Start);
+
+        // The widget sends back the offset it was given, which for Amsterdam is +01:00.
+        // Normalise before this value reaches a query or a column: Npgsql only accepts a
+        // zero offset for timestamptz.
+        var start = request.Start.ToUniversalTime();
+        var localDate = zone.ToLocalDate(start);
 
         // Ask the same engine the widget asked. This is a courtesy check, not the
         // guarantee: it turns the ordinary case of a stale slot list into a clear 409
@@ -60,7 +65,7 @@ public static class CreateBooking
         }
 
         var service = result.Service!;
-        var slot = result.Slots.FirstOrDefault(s => s.StartUtc == request.Start);
+        var slot = result.Slots.FirstOrDefault(s => s.StartUtc == start);
 
         if (slot is null)
         {
@@ -77,7 +82,7 @@ public static class CreateBooking
             return SlotGone("That member of staff is not available at that time.");
         }
 
-        var appointment = new Period(request.Start, request.Start + service.Duration);
+        var appointment = new Period(start, start + service.Duration);
         var blocked = appointment.Expand(service.BufferBefore, service.BufferAfter);
 
         var booking = new Booking
