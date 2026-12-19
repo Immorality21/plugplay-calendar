@@ -196,19 +196,26 @@ picture, because it is the one people look at first and the one nobody thinks to
 
 ### Phase 3, booking API
 
-Built. Four endpoints under `/v1/public`, in two groups with different credentials.
+Built. Four endpoints across two surfaces, split by which credential they accept.
 
-Behind the widget key:
+`/v1/public`, behind the widget key:
 
 - `GET /availability`, slot list for a service over a date range, capped at 62 days.
 - `POST /bookings`, which re-runs availability as a courtesy check and turns Postgres
   `23P01` into 409 "that slot has just gone".
 
-Behind the manage token instead, because a link in an inbox is not opened from a page
-running the widget:
+`/v1/manage`, behind the manage token in the path, because a link in an inbox is not
+opened from a page running the widget:
 
 - `GET /bookings/{manageToken}`.
 - `DELETE /bookings/{manageToken}`, which flips the status and keeps the row.
+
+The two live under different prefixes so that prefix, route group and credential line up.
+They were both under `/v1/public` to begin with, told apart by group alone, which left
+`POST /v1/public/bookings` needing a key while `DELETE /v1/public/bookings/{token}` did
+not, with nothing in the URL to say so. The prefix is the only part of a request a reader
+sees before making it, so it is the right place for that boundary. `PublicApi.ManagePrefix`
+is a constant because phase 5 has to build the same link into an email.
 
 The key carries an origin allow-list and a per-key rate limit. The allow-list stops a key
 lifted from one salon's page source being embedded on another site; it does not stop a

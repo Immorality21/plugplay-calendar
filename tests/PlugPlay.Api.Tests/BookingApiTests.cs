@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using PlugPlay.Api.Features;
 using PlugPlay.Api.Features.Availability;
 using PlugPlay.Api.Features.Bookings;
 using PlugPlay.Domain.Scheduling;
@@ -30,6 +31,7 @@ public class BookingApiTests(BookingApiFixture fixture)
     private static readonly DateOnly FreeAgainDay = new(2026, 3, 10);
     private static readonly DateOnly CancelTwiceDay = new(2026, 3, 11);
     private static readonly DateOnly ValidationDay = new(2026, 3, 12);
+    private static readonly DateOnly LocationDay = new(2026, 3, 13);
 
     private static DateTimeOffset LocalTime(DateOnly day, int hour, int minute = 0) =>
         Amsterdam.ToInstant(day, new TimeOnly(hour, minute));
@@ -277,7 +279,7 @@ public class BookingApiTests(BookingApiFixture fixture)
 
         // A plain client: no widget key, which is what a link in an inbox looks like.
         var plain = fixture.CreateClient();
-        var url = $"/v1/public/bookings/{booking.ManageToken}";
+        var url = $"{PublicApi.ManagePrefix}/bookings/{booking.ManageToken}";
 
         var read = await plain.GetFromJsonAsync<ManageBookingResponse>(url);
         Assert.NotNull(read);
@@ -292,6 +294,23 @@ public class BookingApiTests(BookingApiFixture fixture)
     }
 
     [Fact]
+    public async Task The_created_location_header_is_the_manage_link_and_it_works()
+    {
+        // Follows Location rather than rebuilding the URL from the constant, so the two
+        // halves of the contract cannot drift apart: the header the API hands out has to
+        // be a route the API actually serves, on the surface that needs no key.
+        var created = await CreateAsync(fixture.CreateWidgetClient(), LocalTime(LocationDay, 15));
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+
+        var location = created.Headers.Location;
+        Assert.NotNull(location);
+        Assert.StartsWith($"{PublicApi.ManagePrefix}/bookings/", location.OriginalString, StringComparison.Ordinal);
+
+        var followed = await fixture.CreateClient().GetAsync(location);
+        Assert.Equal(HttpStatusCode.OK, followed.StatusCode);
+    }
+
+    [Fact]
     public async Task Cancelling_frees_the_slot_for_someone_else()
     {
         var start = LocalTime(FreeAgainDay, 13);
@@ -300,7 +319,7 @@ public class BookingApiTests(BookingApiFixture fixture)
         var first = await CreateAsync(client, start, BookingApiFixture.MariaId);
         var booking = await first.Content.ReadFromJsonAsync<CreateBookingResponse>();
 
-        await fixture.CreateClient().DeleteAsync($"/v1/public/bookings/{booking!.ManageToken}");
+        await fixture.CreateClient().DeleteAsync($"{PublicApi.ManagePrefix}/bookings/{booking!.ManageToken}");
 
         // The row is still there with status Cancelled, and the constraint skips it, so
         // Maria can be booked at 13:00 again.
@@ -314,7 +333,7 @@ public class BookingApiTests(BookingApiFixture fixture)
         var created = await CreateAsync(fixture.CreateWidgetClient(), LocalTime(CancelTwiceDay, 9, 30));
         var booking = await created.Content.ReadFromJsonAsync<CreateBookingResponse>();
         var plain = fixture.CreateClient();
-        var url = $"/v1/public/bookings/{booking!.ManageToken}";
+        var url = $"{PublicApi.ManagePrefix}/bookings/{booking!.ManageToken}";
 
         Assert.Equal(HttpStatusCode.OK, (await plain.DeleteAsync(url)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await plain.DeleteAsync(url)).StatusCode);
@@ -324,7 +343,7 @@ public class BookingApiTests(BookingApiFixture fixture)
     public async Task An_unknown_manage_token_is_not_found()
     {
         var response = await fixture.CreateClient()
-            .GetAsync($"/v1/public/bookings/{ManageToken.Create()}");
+            .GetAsync($"{PublicApi.ManagePrefix}/bookings/{ManageToken.Create()}");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }

@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore;
 using PlugPlay.Domain.Common;
+using PlugPlay.Api.Features;
 using PlugPlay.Api.Features.Availability;
 using PlugPlay.Domain.Scheduling;
 using PlugPlay.Domain.Tenancy;
@@ -129,7 +130,7 @@ public static class CreateBooking
         }
 
         return Results.Created(
-            $"/v1/public/bookings/{booking.ManageToken}",
+            $"{PublicApi.ManagePrefix}/bookings/{booking.ManageToken}",
             new CreateBookingResponse(
                 booking.Id,
                 booking.ManageToken,

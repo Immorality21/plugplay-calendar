@@ -68,7 +68,8 @@ app.UseCors(ApiPolicies.PublicCors);
 app.UseRateLimiter();
 
 app.MapHealthEndpoints();
-app.MapPublicApi();
+app.MapWidgetApi();
+app.MapManageApi();
 
 app.Run();
 
