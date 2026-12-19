@@ -42,14 +42,35 @@ tests/
 ## Getting started
 
 Needs the [.NET 11 SDK](https://dotnet.microsoft.com/download), pinned in `global.json`,
-and Docker Desktop.
+Docker, and Node 22 or later for the widget.
 
 ```bash
 docker compose up -d                                     # Postgres :5432, Mailpit :8025
 dotnet restore
+dotnet tool restore                                      # the EF CLI, pinned in .config
 dotnet dotnet-ef database update --project src/PlugPlay.Infrastructure
+dotnet run --project src/PlugPlay.Api -- --seed          # one salon, prints its key
 dotnet test
 ```
+
+Then run the API and the widget together:
+
+```bash
+dotnet run --project src/PlugPlay.Api --urls http://localhost:5080
+npm --prefix src/PlugPlay.Widget install
+npm --prefix src/PlugPlay.Widget run dev                 # harness on :5173
+```
+
+Open `http://localhost:5173/demo/?key=<the key the seeder printed>`.
+
+### Windows, macOS or Linux
+
+Nothing here is platform specific. Time zones are IANA ids such as
+`Europe/Amsterdam`, which .NET resolves on every platform, so the Windows-only
+`W. Europe Standard Time` style of id appears nowhere. Both container images
+(`postgres:18-alpine`, `axllent/mailpit`) publish `linux/arm64`, so Apple Silicon pulls
+native images and needs no emulation. The integration tests start their own Postgres
+through Testcontainers and need only a running Docker daemon.
 
 ## Two things to know before reading the code
 

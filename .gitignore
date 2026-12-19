@@ -62,3 +62,9 @@ nunit-*.xml
 # Node (widget build, added in phase 4)
 node_modules/
 dist/
+
+# Per-developer IDE state, never shared
+*.user
+*.suo
+*.userosscache
+*.sln.docstates

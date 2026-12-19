@@ -102,8 +102,8 @@ public static class SlotCalculator
 
             var appointment = new Period(start, start + request.ServiceDuration);
 
-            // Buffers may fall outside opening hours — a stylist tidying up after close is
-            // normal — but they must not collide with anything already on the calendar.
+            // Buffers may fall outside opening hours, since a stylist tidying up after
+            // close is normal, but they must not collide with anything already booked.
             var blocked = appointment.Expand(request.BufferBefore, request.BufferAfter);
 
             if (OverlapsAnything(resource.Busy, blocked))

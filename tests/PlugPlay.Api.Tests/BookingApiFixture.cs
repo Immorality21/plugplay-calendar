@@ -49,6 +49,19 @@ public sealed class BookingApiFixture : WebApplicationFactory<Program>, IAsyncLi
 
     public string WidgetKeyValue { get; private set; } = string.Empty;
 
+    /// <summary>A second, unrelated business. Without one in the database, a test that
+    /// asserts a key sees only its own rows passes for the wrong reason: there is nothing
+    /// else there to leak.</summary>
+    public static readonly Guid RivalTenantId = Guid.Parse("55555555-5555-5555-5555-555555555555");
+
+    public static readonly Guid RivalServiceId = Guid.Parse("66666666-6666-6666-6666-666666666666");
+
+    public static readonly Guid RivalResourceId = Guid.Parse("77777777-7777-7777-7777-777777777777");
+
+    public const string RivalServiceName = "Beard trim";
+
+    public string RivalKeyValue { get; private set; } = string.Empty;
+
     /// <summary>The clock the API sees. Fixed well before the fixture's booking dates so
     /// the minimum-notice rule never makes these tests depend on the real date.</summary>
     public static readonly DateTimeOffset Now = new(2026, 3, 1, 8, 0, 0, TimeSpan.Zero);
@@ -150,7 +163,56 @@ public sealed class BookingApiFixture : WebApplicationFactory<Program>, IAsyncLi
             AllowedOrigins = [InstalledOrigin],
         });
 
+        SeedRival(db);
+
         await db.SaveChangesAsync();
+    }
+
+    /// <summary>A competing salon with its own service, staff, hours and key.</summary>
+    private void SeedRival(AppDbContext db)
+    {
+        db.Add(new Tenant
+        {
+            Id = RivalTenantId,
+            Name = "Barber Bob",
+            Slug = "barber-bob",
+            TimeZoneId = TimeZoneId,
+        });
+
+        db.Add(new Service
+        {
+            Id = RivalServiceId,
+            TenantId = RivalTenantId,
+            Name = RivalServiceName,
+            Duration = TimeSpan.FromMinutes(20),
+        });
+
+        db.Add(new Resource { Id = RivalResourceId, TenantId = RivalTenantId, Name = "Bob" });
+
+        foreach (var day in new[]
+                 {
+                     DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday,
+                     DayOfWeek.Thursday, DayOfWeek.Friday,
+                 })
+        {
+            db.Add(new OpeningHours
+            {
+                TenantId = RivalTenantId,
+                ResourceId = RivalResourceId,
+                DayOfWeek = day,
+                StartTime = new TimeOnly(9, 0),
+                EndTime = new TimeOnly(17, 0),
+            });
+        }
+
+        RivalKeyValue = PublishableKey.Create(live: false);
+
+        db.Add(new WidgetKey
+        {
+            TenantId = RivalTenantId,
+            Key = RivalKeyValue,
+            AllowedOrigins = [InstalledOrigin],
+        });
     }
 
     /// <summary>A client carrying the fixture's key and a registered Origin, which is what

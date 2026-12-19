@@ -62,7 +62,7 @@ under "Left out for now".
 
 ### Modular monolith, vertical slices
 
-One deployable, organised by feature rather than by technical layer. Changing how
+One deployable, organised by feature instead of by technical layer. Changing how
 availability is computed touches one folder instead of four projects.
 
 ```
@@ -130,6 +130,27 @@ has to say so with `IgnoreQueryFilters()`.
 Database-per-tenant was rejected because it makes migrations and the free tier painful. It
 stays an option for a customer with a contractual isolation requirement.
 
+Be clear about what this is and is not. The database enforces nothing: every tenant shares
+the same tables under the same role, there is no row level security, and no policy would
+stop a stray `IgnoreQueryFilters()` or a hand-written `SELECT` from returning everything.
+The separation is one query filter in application code.
+
+Three things keep that honest. The filter is attached by reflection to every entity
+implementing `ITenantScoped`, so a new table cannot quietly miss it. It fails closed, so a
+forgotten tenant yields nothing instead of everything. And `TenantIsolationTests` seeds a
+second business and asserts, from both sides, that neither can see the other, with each
+assertion paired with a check that the other tenant's rows really are in the table. An
+isolation test against an empty database passes for the wrong reason.
+
+The failure mode left open is a new entity that forgets `ITenantScoped` entirely. It then
+gets no filter and is silently global.
+
+Moving enforcement into Postgres means row level security with a policy per table and
+`SET LOCAL app.tenant_id` per transaction. Two details make it more than a one-liner: the
+application currently connects as a superuser, and superusers bypass RLS outright; it also
+owns the tables, and owners bypass RLS unless the policy is declared `FORCE`. Doing it
+properly means a separate, unprivileged application role, which belongs with phase 7.
+
 ### Instants, not local times
 
 Every stored timestamp is UTC (`timestamptz`). Each tenant stores an IANA zone id such as
@@ -155,19 +176,19 @@ Seven application tables, plus the seven standard ASP.NET Identity ones.
 |---|---|
 | `Tenants` | One business. Name, slug, IANA time zone. |
 | `TenantMembers` | Which users administer which business, and in what role. A user can belong to more than one. |
-| `Services` | A bookable service: duration, prep and teardown buffers, price in integer minor units. |
+| `Services` | A bookable service: duration, plus prep and teardown buffers. |
 | `Resources` | A member of staff who takes bookings. |
 | `OpeningHours` | Recurring weekly windows in local time. A split day is two rows, so lunch closures need no special case. |
 | `TimeOff` | One-off closures that override opening hours. |
 | `Bookings` | The appointment, plus the wider blocked window including buffers. |
 
-Buffers are copied onto the booking rather than read from the service. Editing a service's
+Buffers are copied onto the booking instead of being read from the service. Editing a service's
 buffer later must not retroactively invalidate appointments already in the diary.
 
 `AppDbContext` declares no `DbSet` properties. Entity types reach the model through
 `ApplyConfigurationsFromAssembly`, callers use `Set<T>()`, and adding a table means adding
 one configuration class. Table names are pinned with `ToTable` in those configurations
-rather than inherited from property names on the context, so the schema does not move when
+instead of being inherited from property names on the context, so the schema does not move when
 the context changes shape, and the hand-written constraint SQL keeps matching.
 
 ## Phases
@@ -179,7 +200,7 @@ There is a one-page visual of this schedule at
 <https://claude.ai/artifact/XYHfx5KwL629UwuPwmVi5t>. It carries no detail of its own and
 exists only to show where the work stands at a glance. Its source is
 [`roadmap.html`](roadmap.html) in this folder, so editing it is an ordinary repository
-change rather than something only the person who first published it can do.
+change, not something only the person who first published it can do.
 
 **Keep it in step with this table.** Whenever a phase changes state here, update the
 artifact in the same change, and whenever something moves into or out of "Left out for
@@ -190,9 +211,9 @@ picture, because it is the one people look at first and the one nobody thinks to
 |---|---|---|
 | 1 | Foundation | Done |
 | 2 | Data model and availability engine | Done |
-| 3 | Booking API | In review |
-| 4 | Embeddable widget | Next, and the target for a working demo |
-| 5 | Dashboard and onboarding | Planned |
+| 3 | Booking API | Done |
+| 4 | Embeddable widget | In progress, and the target for a working demo |
+| 5 | Dashboard, onboarding and the demo site | Planned |
 | 6 | Google / Microsoft / ICS sync | Planned |
 | 7 | Billing, observability, CI/CD | Planned |
 
@@ -243,13 +264,32 @@ bookings at a single slot and asserts exactly one winner, seven clean 409s and n
   WCAG 2.2 AA.
 - Themed with CSS custom properties so it picks up the host site's look.
 
-### Phase 5, dashboard
+Two things the API needs before any of that can run, both found by asking what the widget
+would call first:
+
+- `GET /v1/public/services`. Availability takes a service id, so without a way to list
+  services the widget has nothing to open with. Phase 3 did not need it because its tests
+  knew the id already.
+- A development seeder. There is currently no way to get a salon, its staff, its opening
+  hours and a test key into a fresh database except by hand, so nothing can be
+  demonstrated on a clean checkout.
+
+This phase also gets a bare `demo/index.html`: a white page with a script tag, used to
+develop the widget against something. It is a harness, not a demonstration, and should not
+be mistaken for the one in phase 5.
+
+### Phase 5, dashboard, onboarding and the demo site
 
 - Sign-up creates the tenant, the owner's membership and a test publishable key in one
   transaction.
 - Guided setup: business details, opening hours, services, then copy the snippet.
 - Day and week calendar, manual booking entry, booking detail, cancellation.
 - Transactional email for confirmation, reminder and cancellation, via Postmark or SES.
+- A demo site: a page that looks like a real hairdresser's website, with the widget
+  installed the way a customer would install it. The point is to show the product working
+  in a plausible context rather than on a blank page, which is also the only honest way to
+  find out whether the widget really does inherit a host site's look. The phase 4 harness
+  does not cover this and should not be allowed to stand in for it.
 
 ### Phase 6, calendar sync
 
@@ -303,9 +343,26 @@ These need an answer before the phase that depends on them.
 
 ```bash
 docker compose up -d                                     # Postgres :5432, Mailpit :8025
+dotnet tool restore                                      # the EF CLI, pinned in .config
 dotnet dotnet-ef database update --project src/PlugPlay.Infrastructure
+dotnet run --project src/PlugPlay.Api -- --seed          # one salon, prints its key
 dotnet test
-dotnet run --project src/PlugPlay.Api
+dotnet run --project src/PlugPlay.Api --urls http://localhost:5080
 ```
 
-Needs the .NET 11 SDK and Docker Desktop running.
+Widget:
+
+```bash
+npm --prefix src/PlugPlay.Widget install
+npm --prefix src/PlugPlay.Widget run dev                 # harness on :5173
+```
+
+Needs the .NET 11 SDK, Node 22 or later, and a running Docker daemon.
+
+`dotnet tool restore` is easy to leave out of instructions and then everything fails at
+the first `dotnet dotnet-ef` with a message about an unknown command. `dotnet restore`
+does not cover local tools.
+
+Nothing is tied to one operating system. Time zones are IANA ids, which .NET resolves
+everywhere, so no Windows-only id such as `W. Europe Standard Time` appears. Both images
+publish `linux/arm64`, so Apple Silicon runs them natively.

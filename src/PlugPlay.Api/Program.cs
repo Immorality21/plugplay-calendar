@@ -5,6 +5,7 @@ using PlugPlay.Api.Features.Availability;
 using PlugPlay.Api.Features.Health;
 using PlugPlay.Api.Features.Tenancy;
 using PlugPlay.Infrastructure;
+using PlugPlay.Infrastructure.Development;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -56,6 +57,26 @@ builder.Services.AddRateLimiter(options =>
 
 var app = builder.Build();
 
+// Seed and exit, rather than serving. Keeping this behind a command-line flag means there
+// is no endpoint that writes demo data, which would be a liability even gated to
+// Development.
+if (args.Contains("--seed", StringComparer.Ordinal))
+{
+    if (!app.Environment.IsDevelopment())
+    {
+        Console.Error.WriteLine("Refusing to seed outside Development.");
+        return 1;
+    }
+
+    var seededKey = await DevelopmentSeeder.RunAsync(
+        app.Services,
+        fresh: args.Contains("--fresh", StringComparer.Ordinal));
+
+    Console.WriteLine($"Seeded '{DevelopmentSeeder.Slug}'. Publishable key: {seededKey}");
+    Console.WriteLine("Pass --fresh to delete the salon and seed it again.");
+    return 0;
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
@@ -71,7 +92,9 @@ app.MapHealthEndpoints();
 app.MapWidgetApi();
 app.MapManageApi();
 
-app.Run();
+await app.RunAsync();
+
+return 0;
 
 /// <summary>Named so the integration tests can reach the generated entry point.</summary>
 public partial class Program;

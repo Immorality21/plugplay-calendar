@@ -31,7 +31,7 @@ public sealed class TenantContext : ITenantContext
 }
 
 /// <summary>Grants access across every tenant. Only for migrations, the sign-up flow and
-/// background sync jobs that iterate all tenants — never bound to an HTTP request.</summary>
+/// background sync jobs that iterate all tenants. Never bound to an HTTP request.</summary>
 public sealed class SystemTenantContext : ITenantContext
 {
     public Guid? TenantId => null;

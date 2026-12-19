@@ -21,8 +21,6 @@ namespace PlugPlay.Infrastructure.Persistence;
 public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext tenantContext)
     : IdentityDbContext<AppUser, AppRole, Guid>(options)
 {
-    private readonly ITenantContext _tenantContext = tenantContext;
-
     private static readonly MethodInfo ApplyTenantFilterMethod = typeof(AppDbContext)
         .GetMethod(nameof(ApplyTenantFilter), BindingFlags.NonPublic | BindingFlags.Instance)!;
 
@@ -64,7 +62,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext
         where TEntity : class, ITenantScoped
     {
         Expression<Func<TEntity, bool>> filter =
-            entity => entity.TenantId == _tenantContext.TenantId;
+            entity => entity.TenantId == tenantContext.TenantId;
 
         builder.Entity<TEntity>().HasQueryFilter(filter);
     }
@@ -90,7 +88,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext
         {
             if (entry.State is EntityState.Added && entry.Entity is ITenantScoped scoped && scoped.TenantId == Guid.Empty)
             {
-                scoped.TenantId = _tenantContext.TenantId
+                scoped.TenantId = tenantContext.TenantId
                     ?? throw new InvalidOperationException(
                         $"Cannot insert {entry.Entity.GetType().Name} without a tenant. Either resolve a " +
                         "tenant for this request or set TenantId explicitly on the entity.");

@@ -21,11 +21,6 @@ public class Service : Entity, ITenantScoped
     /// <summary>Teardown time after the appointment (cleaning, notes, chair turnaround).</summary>
     public TimeSpan BufferAfter { get; set; } = TimeSpan.Zero;
 
-    /// <summary>Minor units of <see cref="Currency"/> (cents), or null to hide pricing.
-    /// Integer minor units, never decimal: money in floating point is a defect waiting to ship.</summary>
-    public int? PriceMinorUnits { get; set; }
-
-    public string Currency { get; set; } = "EUR";
 
     /// <summary>Hex colour used in the dashboard calendar and the widget.</summary>
     public string Color { get; set; } = "#4f46e5";
