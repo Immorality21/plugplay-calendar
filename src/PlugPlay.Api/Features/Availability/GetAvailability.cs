@@ -1,6 +1,6 @@
 namespace PlugPlay.Api.Features.Availability;
 
-/// <summary>GET /v1/public/availability — the slots the widget offers.</summary>
+/// <summary>GET /v1/public/availability: the slots the widget offers.</summary>
 public static class GetAvailability
 {
     public static RouteHandlerBuilder Map(IEndpointRouteBuilder app)

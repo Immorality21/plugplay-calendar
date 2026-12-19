@@ -62,7 +62,7 @@ under "Left out for now".
 
 ### Modular monolith, vertical slices
 
-One deployable, organised by feature rather than by technical layer. Changing how
+One deployable, organised by feature instead of by technical layer. Changing how
 availability is computed touches one folder instead of four projects.
 
 ```
@@ -161,13 +161,13 @@ Seven application tables, plus the seven standard ASP.NET Identity ones.
 | `TimeOff` | One-off closures that override opening hours. |
 | `Bookings` | The appointment, plus the wider blocked window including buffers. |
 
-Buffers are copied onto the booking rather than read from the service. Editing a service's
+Buffers are copied onto the booking instead of being read from the service. Editing a service's
 buffer later must not retroactively invalidate appointments already in the diary.
 
 `AppDbContext` declares no `DbSet` properties. Entity types reach the model through
 `ApplyConfigurationsFromAssembly`, callers use `Set<T>()`, and adding a table means adding
 one configuration class. Table names are pinned with `ToTable` in those configurations
-rather than inherited from property names on the context, so the schema does not move when
+instead of being inherited from property names on the context, so the schema does not move when
 the context changes shape, and the hand-written constraint SQL keeps matching.
 
 ## Phases
@@ -179,7 +179,7 @@ There is a one-page visual of this schedule at
 <https://claude.ai/artifact/XYHfx5KwL629UwuPwmVi5t>. It carries no detail of its own and
 exists only to show where the work stands at a glance. Its source is
 [`roadmap.html`](roadmap.html) in this folder, so editing it is an ordinary repository
-change rather than something only the person who first published it can do.
+change, not something only the person who first published it can do.
 
 **Keep it in step with this table.** Whenever a phase changes state here, update the
 artifact in the same change, and whenever something moves into or out of "Left out for
@@ -322,9 +322,26 @@ These need an answer before the phase that depends on them.
 
 ```bash
 docker compose up -d                                     # Postgres :5432, Mailpit :8025
+dotnet tool restore                                      # the EF CLI, pinned in .config
 dotnet dotnet-ef database update --project src/PlugPlay.Infrastructure
+dotnet run --project src/PlugPlay.Api -- --seed          # one salon, prints its key
 dotnet test
-dotnet run --project src/PlugPlay.Api
+dotnet run --project src/PlugPlay.Api --urls http://localhost:5080
 ```
 
-Needs the .NET 11 SDK and Docker Desktop running.
+Widget:
+
+```bash
+npm --prefix src/PlugPlay.Widget install
+npm --prefix src/PlugPlay.Widget run dev                 # harness on :5173
+```
+
+Needs the .NET 11 SDK, Node 22 or later, and a running Docker daemon.
+
+`dotnet tool restore` is easy to leave out of instructions and then everything fails at
+the first `dotnet dotnet-ef` with a message about an unknown command. `dotnet restore`
+does not cover local tools.
+
+Nothing is tied to one operating system. Time zones are IANA ids, which .NET resolves
+everywhere, so no Windows-only id such as `W. Europe Standard Time` appears. Both images
+publish `linux/arm64`, so Apple Silicon runs them natively.

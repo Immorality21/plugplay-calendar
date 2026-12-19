@@ -4,7 +4,7 @@ using PlugPlay.Infrastructure.Persistence;
 
 namespace PlugPlay.Api.Features.Catalog;
 
-/// <summary>GET /v1/public/services — what the widget opens with.</summary>
+/// <summary>GET /v1/public/services: what the widget opens with.</summary>
 /// <remarks>
 /// The first call the widget makes. Availability takes a service id, so without this the
 /// widget would have nothing to show on its first screen.

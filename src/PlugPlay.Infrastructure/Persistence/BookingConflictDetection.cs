@@ -5,7 +5,7 @@ namespace PlugPlay.Infrastructure.Persistence;
 
 /// <summary>Recognises the overlap constraint firing.</summary>
 /// <remarks>
-/// Lives here rather than in the API so that Npgsql stays an infrastructure concern and
+/// Lives here, not in the API, so that Npgsql stays an infrastructure concern and
 /// handlers do not have to know which provider is underneath, or memorise SQLSTATEs.
 /// </remarks>
 public static class BookingConflictDetection

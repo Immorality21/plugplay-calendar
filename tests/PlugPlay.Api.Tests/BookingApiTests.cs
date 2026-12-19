@@ -235,7 +235,7 @@ public class BookingApiTests(BookingApiFixture fixture)
     [Fact]
     public async Task Reports_the_offending_field_when_validation_fails()
     {
-        // Confirms the 400 comes from the annotations on CreateBookingRequest rather than
+        // Confirms the 400 comes from the annotations on CreateBookingRequest and not
         // from a hand-written check, by asserting the field name reaches the caller.
         var response = await fixture.CreateWidgetClient().PostAsJsonAsync(
             "/v1/public/bookings",

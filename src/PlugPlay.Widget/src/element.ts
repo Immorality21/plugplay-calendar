@@ -472,7 +472,7 @@ export class BookingElement extends HTMLElement {
 
     return `
       <h2 tabindex="-1">You are booked in</h2>
-      <p class="sub">We have sent nothing yet &mdash; confirmation emails arrive in a later release.</p>
+      <p class="sub">No email yet. Confirmations arrive in a later release.</p>
       <div class="summary">
         <dl>
           <dt>Service</dt><dd>${esc(booking.serviceName)}</dd>

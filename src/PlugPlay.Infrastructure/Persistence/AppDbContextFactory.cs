@@ -6,7 +6,7 @@ namespace PlugPlay.Infrastructure.Persistence;
 
 /// <summary>Used by <c>dotnet ef</c> at design time only. It runs with
 /// <see cref="SystemTenantContext"/> because migrations are not scoped to a tenant, and
-/// it never needs a reachable database — only a provider to generate SQL against.</summary>
+/// it never needs a reachable database, only a provider to generate SQL against.</summary>
 public sealed class AppDbContextFactory : IDesignTimeDbContextFactory<AppDbContext>
 {
     public AppDbContext CreateDbContext(string[] args)

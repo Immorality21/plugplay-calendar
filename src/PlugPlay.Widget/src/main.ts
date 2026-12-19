@@ -8,7 +8,7 @@ const TAG = 'plugplay-booking';
  * Entry point. Reads the script tag, defines the element once, and mounts it either in
  * place or behind a button.
  *
- * Config is read at execution time rather than on DOMContentLoaded, because
+ * Config is read at execution time, not on DOMContentLoaded, because
  * `document.currentScript` is only meaningful while this script is running.
  */
 function boot(): void {
@@ -18,7 +18,7 @@ function boot(): void {
     config = readConfig();
   } catch (cause) {
     // A misconfigured snippet is the installer's problem, not the visitor's: say so in
-    // the console and leave the page alone rather than rendering a broken box.
+    // the console and leave the page alone instead of rendering a broken box.
     console.error(
       cause instanceof ConfigError ? `[PlugPlay] ${cause.message}` : '[PlugPlay] Failed to start.',
       cause,

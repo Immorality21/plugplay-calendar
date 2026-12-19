@@ -12,7 +12,7 @@ namespace PlugPlay.Api.Features.Availability;
 /// Both the availability endpoint and the booking endpoint go through here. If they each
 /// assembled their own inputs they would eventually disagree, and the way that failure
 /// shows up is a slot the widget offered being refused on submit, which looks like a bug
-/// to the customer rather than a race.
+/// to the customer, not like a race.
 /// </remarks>
 public sealed class AvailabilityQuery(AppDbContext db, TimeProvider clock)
 {

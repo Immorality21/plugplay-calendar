@@ -9,7 +9,7 @@ using PlugPlay.Infrastructure.Persistence;
 
 namespace PlugPlay.Api.Features.Bookings;
 
-/// <summary>POST /v1/public/bookings — take a booking from the widget.</summary>
+/// <summary>POST /v1/public/bookings: take a booking from the widget.</summary>
 public static class CreateBooking
 {
     public static RouteHandlerBuilder Map(IEndpointRouteBuilder app)
