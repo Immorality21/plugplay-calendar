@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261219195919_AddWidgetKeys";
+    public override string LastMigrationId => "20261219212258_RemoveServicePricing";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -151,11 +151,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone");
 
-                b.Property<string>("Currency")
-                    .IsRequired()
-                    .HasMaxLength(3)
-                    .HasColumnType("character varying(3)");
-
                 b.Property<string>("Description")
                     .HasMaxLength(2000)
                     .HasColumnType("character varying(2000)");
@@ -170,9 +165,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasMaxLength(200)
                     .HasColumnType("character varying(200)");
-
-                b.Property<int?>("PriceMinorUnits")
-                    .HasColumnType("integer");
 
                 b.Property<int>("SortOrder")
                     .HasColumnType("integer");
@@ -658,6 +650,15 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("PlugPlay.Domain.Catalog.Service", b =>
+            {
+                b.HasOne("PlugPlay.Domain.Tenancy.Tenant", null)
+                    .WithMany()
+                    .HasForeignKey("TenantId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("PlugPlay.Domain.Scheduling.Booking", b =>
             {
                 b.HasOne("PlugPlay.Domain.Scheduling.Resource", "Resource")
@@ -672,6 +673,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
 
+                b.HasOne("PlugPlay.Domain.Tenancy.Tenant", null)
+                    .WithMany()
+                    .HasForeignKey("TenantId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
                 b.Navigation("Resource");
 
                 b.Navigation("Service");
@@ -684,7 +691,22 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("ResourceId")
                     .OnDelete(DeleteBehavior.Cascade);
 
+                b.HasOne("PlugPlay.Domain.Tenancy.Tenant", null)
+                    .WithMany()
+                    .HasForeignKey("TenantId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
                 b.Navigation("Resource");
+            });
+
+        modelBuilder.Entity("PlugPlay.Domain.Scheduling.Resource", b =>
+            {
+                b.HasOne("PlugPlay.Domain.Tenancy.Tenant", null)
+                    .WithMany()
+                    .HasForeignKey("TenantId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("PlugPlay.Domain.Scheduling.TimeOff", b =>
@@ -693,6 +715,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("ResourceId")
                     .OnDelete(DeleteBehavior.Cascade);
+
+                b.HasOne("PlugPlay.Domain.Tenancy.Tenant", null)
+                    .WithMany()
+                    .HasForeignKey("TenantId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
 
                 b.Navigation("Resource");
             });

@@ -6,6 +6,8 @@ using Microsoft.Extensions.DependencyInjection;
 using PlugPlay.Api.Features;
 using PlugPlay.Api.Features.Availability;
 using PlugPlay.Api.Features.Bookings;
+using PlugPlay.Api.Features.Catalog;
+using PlugPlay.Domain.Catalog;
 using PlugPlay.Domain.Scheduling;
 using PlugPlay.Infrastructure.Persistence;
 using PlugPlay.Infrastructure.Tenancy;
@@ -77,6 +79,59 @@ public class BookingApiTests(BookingApiFixture fixture)
             .GetAsync(AvailabilityUrl());
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    // ---- services --------------------------------------------------------------------
+
+    [Fact]
+    public async Task Lists_the_services_a_customer_can_book()
+    {
+        var body = await fixture.CreateWidgetClient()
+            .GetFromJsonAsync<ServiceListResponse>("/v1/public/services");
+
+        Assert.NotNull(body);
+        var service = Assert.Single(body.Services);
+        Assert.Equal(BookingApiFixture.ServiceId, service.Id);
+        Assert.Equal("Cut and blow-dry", service.Name);
+        Assert.Equal(30, service.DurationMinutes);
+    }
+
+    [Fact]
+    public async Task Withholds_services_a_business_has_switched_off()
+    {
+        await using var scope = fixture.CreateDbScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        var retired = new Service
+        {
+            TenantId = BookingApiFixture.TenantId,
+            Name = "Perm",
+            Duration = TimeSpan.FromMinutes(90),
+            IsActive = false,
+        };
+        db.Add(retired);
+        await db.SaveChangesAsync();
+
+        try
+        {
+            var body = await fixture.CreateWidgetClient()
+                .GetFromJsonAsync<ServiceListResponse>("/v1/public/services");
+
+            Assert.DoesNotContain(body!.Services, s => s.Name == "Perm");
+        }
+        finally
+        {
+            db.Remove(retired);
+            await db.SaveChangesAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Listing_services_needs_a_widget_key()
+    {
+        var response = await fixture.CreateClient().GetAsync("/v1/public/services");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     // ---- availability --------------------------------------------------------------

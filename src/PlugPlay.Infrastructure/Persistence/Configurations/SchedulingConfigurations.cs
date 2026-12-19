@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using PlugPlay.Domain.Scheduling;
+using PlugPlay.Domain.Tenancy;
 
 namespace PlugPlay.Infrastructure.Persistence.Configurations;
 
@@ -13,6 +14,16 @@ public sealed class ResourceConfiguration : IEntityTypeConfiguration<Resource>
         builder.ToTable("Resources");
 
         builder.Property(r => r.Name).HasMaxLength(200).IsRequired();
+
+
+        // Referential integrity for the tenant column. Configured without a navigation
+        // property on either side: the domain entity keeps a bare Guid, which is what kept
+        // Tenant out of every aggregate, while the database still refuses a TenantId that
+        // points at nothing. Cascade, because a business's data goes when the business does.
+        builder.HasOne<Tenant>()
+            .WithMany()
+            .HasForeignKey(e => e.TenantId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         builder.HasIndex(r => new { r.TenantId, r.IsActive });
         builder.HasIndex(r => r.UserId);
@@ -34,6 +45,16 @@ public sealed class OpeningHoursConfiguration : IEntityTypeConfiguration<Opening
 
         // Loaded as a whole set per availability query, so one index on the tenant and
         // the day is enough; there are only ever a handful of rows per resource.
+
+        // Referential integrity for the tenant column. Configured without a navigation
+        // property on either side: the domain entity keeps a bare Guid, which is what kept
+        // Tenant out of every aggregate, while the database still refuses a TenantId that
+        // points at nothing. Cascade, because a business's data goes when the business does.
+        builder.HasOne<Tenant>()
+            .WithMany()
+            .HasForeignKey(e => e.TenantId)
+            .OnDelete(DeleteBehavior.Cascade);
+
         builder.HasIndex(o => new { o.TenantId, o.DayOfWeek });
     }
 }
@@ -56,6 +77,16 @@ public sealed class TimeOffConfiguration : IEntityTypeConfiguration<TimeOff>
         builder.ToTable(t => t.HasCheckConstraint("ck_timeoff_period_ordered", "\"EndUtc\" > \"StartUtc\""));
 
         // Availability asks "what blocks this resource between these two instants".
+
+        // Referential integrity for the tenant column. Configured without a navigation
+        // property on either side: the domain entity keeps a bare Guid, which is what kept
+        // Tenant out of every aggregate, while the database still refuses a TenantId that
+        // points at nothing. Cascade, because a business's data goes when the business does.
+        builder.HasOne<Tenant>()
+            .WithMany()
+            .HasForeignKey(e => e.TenantId)
+            .OnDelete(DeleteBehavior.Cascade);
+
         builder.HasIndex(t => new { t.TenantId, t.ResourceId, t.StartUtc, t.EndUtc });
     }
 }
@@ -95,6 +126,16 @@ public sealed class BookingConfiguration : IEntityTypeConfiguration<Booking>
                 "ck_booking_blocked_contains_appointment",
                 "\"BlockedStartUtc\" <= \"StartUtc\" AND \"BlockedEndUtc\" >= \"EndUtc\"");
         });
+
+
+        // Referential integrity for the tenant column. Configured without a navigation
+        // property on either side: the domain entity keeps a bare Guid, which is what kept
+        // Tenant out of every aggregate, while the database still refuses a TenantId that
+        // points at nothing. Cascade, because a business's data goes when the business does.
+        builder.HasOne<Tenant>()
+            .WithMany()
+            .HasForeignKey(e => e.TenantId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         // The customer's "manage my booking" link is looked up by token alone, across
         // tenants, so it is globally unique.

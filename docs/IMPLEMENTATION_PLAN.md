@@ -155,7 +155,7 @@ Seven application tables, plus the seven standard ASP.NET Identity ones.
 |---|---|
 | `Tenants` | One business. Name, slug, IANA time zone. |
 | `TenantMembers` | Which users administer which business, and in what role. A user can belong to more than one. |
-| `Services` | A bookable service: duration, prep and teardown buffers, price in integer minor units. |
+| `Services` | A bookable service: duration, plus prep and teardown buffers. |
 | `Resources` | A member of staff who takes bookings. |
 | `OpeningHours` | Recurring weekly windows in local time. A split day is two rows, so lunch closures need no special case. |
 | `TimeOff` | One-off closures that override opening hours. |

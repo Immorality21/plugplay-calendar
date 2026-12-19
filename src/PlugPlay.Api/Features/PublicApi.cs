@@ -1,5 +1,6 @@
 using PlugPlay.Api.Features.Availability;
 using PlugPlay.Api.Features.Bookings;
+using PlugPlay.Api.Features.Catalog;
 using PlugPlay.Api.Features.Tenancy;
 
 namespace PlugPlay.Api.Features;
@@ -23,7 +24,7 @@ public static class PublicApi
     /// that link, so the prefix is a constant rather than a string in two places.</summary>
     public const string ManagePrefix = "/v1/manage";
 
-    /// <summary>Availability and booking, authenticated by publishable key.</summary>
+    /// <summary>Services, availability and booking, authenticated by publishable key.</summary>
     /// <remarks>
     /// The filter establishes the tenant before any handler runs. Because the query
     /// filters fail closed, an endpoint reached without it reads an empty database rather
@@ -38,6 +39,7 @@ public static class PublicApi
             .RequireRateLimiting(ApiPolicies.PublicRateLimit)
             .WithTags("Widget");
 
+        GetServices.Map(widget);
         GetAvailability.Map(widget);
         CreateBooking.Map(widget);
 

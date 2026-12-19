@@ -53,9 +53,7 @@ public static class GetAvailability
             new ServiceSummary(
                 result.Service!.Id,
                 result.Service.Name,
-                (int)result.Service.Duration.TotalMinutes,
-                result.Service.PriceMinorUnits,
-                result.Service.Currency),
+                (int)result.Service.Duration.TotalMinutes),
             [.. result.Slots.Select(slot => new SlotResponse(
                 // Returned in the tenant's own offset rather than as a Z instant, so the
                 // widget can render "09:00" without having to convert, and so a human
@@ -75,9 +73,7 @@ public sealed record AvailabilityResponse(
 public sealed record ServiceSummary(
     Guid Id,
     string Name,
-    int DurationMinutes,
-    int? PriceMinorUnits,
-    string Currency);
+    int DurationMinutes);
 
 public sealed record SlotResponse(
     DateTimeOffset Start,
