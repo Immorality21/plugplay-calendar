@@ -43,3 +43,31 @@ public sealed class TenantMemberConfiguration : IEntityTypeConfiguration<TenantM
     }
 }
 
+public sealed class WidgetKeyConfiguration : IEntityTypeConfiguration<WidgetKey>
+{
+    public void Configure(EntityTypeBuilder<WidgetKey> builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+
+        builder.ToTable("WidgetKeys");
+
+        builder.Property(k => k.Key).HasMaxLength(64).IsRequired();
+
+        // Postgres text[]. The allow-list is small and always read whole, so a column
+        // beats a join table.
+        builder.Property(k => k.AllowedOrigins)
+            .HasColumnType("text[]")
+            .IsRequired();
+
+        builder.HasOne(k => k.Tenant)
+            .WithMany()
+            .HasForeignKey(k => k.TenantId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // Every public request resolves its tenant through this lookup, and does so with
+        // the tenant filter bypassed, so the key has to be unique across all tenants.
+        builder.HasIndex(k => k.Key).IsUnique();
+
+        builder.Ignore(k => k.IsActive);
+    }
+}
