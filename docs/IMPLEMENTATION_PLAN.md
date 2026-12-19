@@ -190,9 +190,9 @@ picture, because it is the one people look at first and the one nobody thinks to
 |---|---|---|
 | 1 | Foundation | Done |
 | 2 | Data model and availability engine | Done |
-| 3 | Booking API | In review |
-| 4 | Embeddable widget | Next, and the target for a working demo |
-| 5 | Dashboard and onboarding | Planned |
+| 3 | Booking API | Done |
+| 4 | Embeddable widget | In progress, and the target for a working demo |
+| 5 | Dashboard, onboarding and the demo site | Planned |
 | 6 | Google / Microsoft / ICS sync | Planned |
 | 7 | Billing, observability, CI/CD | Planned |
 
@@ -243,13 +243,32 @@ bookings at a single slot and asserts exactly one winner, seven clean 409s and n
   WCAG 2.2 AA.
 - Themed with CSS custom properties so it picks up the host site's look.
 
-### Phase 5, dashboard
+Two things the API needs before any of that can run, both found by asking what the widget
+would call first:
+
+- `GET /v1/public/services`. Availability takes a service id, so without a way to list
+  services the widget has nothing to open with. Phase 3 did not need it because its tests
+  knew the id already.
+- A development seeder. There is currently no way to get a salon, its staff, its opening
+  hours and a test key into a fresh database except by hand, so nothing can be
+  demonstrated on a clean checkout.
+
+This phase also gets a bare `demo/index.html`: a white page with a script tag, used to
+develop the widget against something. It is a harness, not a demonstration, and should not
+be mistaken for the one in phase 5.
+
+### Phase 5, dashboard, onboarding and the demo site
 
 - Sign-up creates the tenant, the owner's membership and a test publishable key in one
   transaction.
 - Guided setup: business details, opening hours, services, then copy the snippet.
 - Day and week calendar, manual booking entry, booking detail, cancellation.
 - Transactional email for confirmation, reminder and cancellation, via Postmark or SES.
+- A demo site: a page that looks like a real hairdresser's website, with the widget
+  installed the way a customer would install it. The point is to show the product working
+  in a plausible context rather than on a blank page, which is also the only honest way to
+  find out whether the widget really does inherit a host site's look. The phase 4 harness
+  does not cover this and should not be allowed to stand in for it.
 
 ### Phase 6, calendar sync
 
