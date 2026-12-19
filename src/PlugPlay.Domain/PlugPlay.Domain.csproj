@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Pure domain model and scheduling algorithms. Deliberately has no package
+       references: everything in here must be unit-testable without a database. -->
+
+</Project>

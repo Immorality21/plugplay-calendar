@@ -1,0 +1,36 @@
+# Local development dependencies. Nothing here is a production topology.
+services:
+  postgres:
+    image: postgres:18-alpine
+    container_name: plugplay-postgres
+    environment:
+      POSTGRES_DB: plugplay
+      POSTGRES_USER: plugplay
+      POSTGRES_PASSWORD: plugplay
+      # Bookings are compared as instants; keeping the server in UTC removes a whole
+      # class of "works on my machine" timezone differences.
+      TZ: UTC
+      PGTZ: UTC
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U plugplay -d plugplay"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Catches outbound mail (booking confirmations, identity links) so development never
+  # sends a real customer an email. Web UI on http://localhost:8025.
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: plugplay-mailpit
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    environment:
+      MP_MAX_MESSAGES: 500
+
+volumes:
+  postgres-data:
