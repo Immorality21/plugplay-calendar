@@ -257,26 +257,55 @@ bookings at a single slot and asserts exactly one winner, seven clean 409s and n
 
 ### Phase 4, widget
 
-- Vite and TypeScript custom element in a shadow DOM, served from a CDN path.
-- Install is `<script src="…/w.js" data-key="pk_live_…" async></script>`.
-- Flow: pick service, pick day, pick time, enter details, confirm.
-- Budget: under 20 KB gzipped, no framework, no external fonts, full keyboard path at
-  WCAG 2.2 AA.
-- Themed with CSS custom properties so it picks up the host site's look.
+Built, apart from the two gaps listed at the end of this section.
 
-Two things the API needs before any of that can run, both found by asking what the widget
-would call first:
+A custom element in a shadow DOM, bundled by Vite into one classic script with no runtime
+dependencies. 18 kB raw, 5.9 kB gzipped against a 20 kB gzipped budget. Install is the
+single tag:
 
-- `GET /v1/public/services`. Availability takes a service id, so without a way to list
-  services the widget has nothing to open with. Phase 3 did not need it because its tests
-  knew the id already.
-- A development seeder. There is currently no way to get a salon, its staff, its opening
-  hours and a test key into a fresh database except by hand, so nothing can be
-  demonstrated on a clean checkout.
+```html
+<script src=".../w.js" data-key="pk_live_..." async></script>
+```
 
-This phase also gets a bare `demo/index.html`: a white page with a script tag, used to
-develop the widget against something. It is a harness, not a demonstration, and should not
-be mistaken for the one in phase 5.
+`data-mode` chooses the presentation, and both are built:
+
+- `inline` inserts the panel after the script tag, so it sits in the page.
+- `modal` renders a button that opens a native `<dialog>` with `showModal()`. The platform
+  then supplies the focus trap, Escape to close, inertness of the page behind and the
+  backdrop. Hand-building those is a lot of code, and getting any one wrong strands a
+  keyboard user inside somebody else's website.
+
+Flow is service, day, time, details, confirmation. There is no staff picker: the API
+assigns whoever is free, and a salon with a single service skips the first screen.
+
+Two decisions worth keeping:
+
+The widget does no time-zone arithmetic. The API answers in the salon's own offset, so the
+date is the first ten characters of a slot and the time is the next five. Week navigation
+does its date arithmetic in UTC on plain date strings, because adding a day to a local
+`Date` lands on the wrong day across a daylight-saving boundary.
+
+Theming goes through CSS custom properties, the only thing that crosses the shadow
+boundary. A host sets `--pp-accent`, `--pp-font`, `--pp-radius` and friends on any
+ancestor. Declaring defaults directly on `:host` looks right and is wrong: a property set
+on an element beats one inherited from its ancestors, so the page could never win. Each
+public name is read into a private one with a fallback, which keeps the public names
+unset. This was found by running it, not by reading it.
+
+Two prerequisites the API needed first, both found by asking what the widget would call:
+
+- `GET /v1/public/services`. Availability takes a service id, so without a list the widget
+  has nothing to open with. Phase 3 never needed it because its tests knew the id.
+- A development seeder, because a clean checkout had a correct schema and nothing in it.
+
+`demo/index.html` is a harness: a blank page with a script tag, for developing against. It
+is not the salon site in phase 5 and should not stand in for it.
+
+**Still open in this phase.** The widget has no automated tests. The whole flow was driven
+once in a browser against the live stack, which is real evidence but is not repeatable; a
+Playwright run over service, day, time, details and confirmation is the honest version.
+The seeder also creates no `TimeOff`, so nothing exercises that table and a seeded
+Christmas Day shows as an ordinary working Friday.
 
 ### Phase 5, dashboard, onboarding and the demo site
 
@@ -322,6 +351,7 @@ and kept working, so they wait until there is a reason.
 | Group bookings (`Capacity`, `SeatIndex`) | A second concept in the overlap constraint, for a case no customer has | When a customer runs classes |
 | Staff-to-service matrix, rooms and equipment as resources | A single-location salon needs neither | When a tenant has either |
 | Billing plan on the tenant | No billing yet | Phase 7 |
+| Service prices and currency | This takes reservations; money is not part of it | Only if a customer needs it |
 | Blazor dashboard project | Phase 5 work. `dotnet new blazor` regenerates the shell | Phase 5 |
 
 ## Open questions
@@ -331,9 +361,10 @@ These need an answer before the phase that depends on them.
 1. Reschedule, phase 4 or 5. Does moving a booking keep its id and manage token, or cancel
    and recreate? This decides what the customer's emailed link resolves to afterwards.
    Phase 3 ships cancel only, so the question is still open.
-2. Widget versioning, phase 4. Is `w.js` evergreen, so fixes are instant but a bad release
+2. Widget versioning, phase 7. Is `w.js` evergreen, so fixes are instant but a bad release
    breaks live sites, or pinned per tenant, which is safe but leaves old versions running
-   forever?
+   forever? Phase 4 ships the bundle without answering this, because nothing is hosted on
+   a CDN yet. It has to be settled before the first customer installs the tag.
 3. Sync conflicts, phase 6. If an owner drags a booking to a new time inside Google
    Calendar, do we follow it or put it back?
 4. Data residency, phase 7. EU-only hosting is likely needed. Worth settling before
