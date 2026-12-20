@@ -383,6 +383,20 @@ inside the browser through a route handler, since a redirect is a second URL tha
 check never saw. `tests/PlugPlay.DemoSite.Tests` is 55 cases over that, including the
 addresses either side of each private block.
 
+**Theming, which the screenshot cannot give you.** The widget cannot inherit anything from
+the page behind it, because that page is a picture: no DOM, no stylesheet. So the browser
+that takes the screenshot also reads the page's computed styles while it is standing
+there, and the preview offers what it found as a suggestion with a button rather than
+applying it. Reading the live DOM rather than parsing CSS is the whole trick: by then the
+stylesheets are fetched, the custom properties resolved and any client-side rendering
+finished.
+
+The accent is the guess in it. Nothing in markup says "this is our brand colour", so it
+counts the background colours of things that look like buttons, throws away the greys and
+near-whites every page is full of, and takes the most popular of what is left. It reads
+GitHub as `#08872b` and a Haarlem barber as `#1032cf`, which are both right. It will
+sometimes be wrong, which is why it suggests rather than applies.
+
 **Still open in this phase.** Preview shows demo services rather than the visitor's own,
 which is the only thing it can do before accounts exist, and the page does not say so as
 plainly as it might. The capture is desktop width only. Long pages are cut at 4000px. A

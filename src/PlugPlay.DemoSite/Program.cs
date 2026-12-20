@@ -1,3 +1,5 @@
+using System.Text;
+using System.Text.Json;
 using System.Threading.RateLimiting;
 
 using Microsoft.AspNetCore.RateLimiting;
@@ -31,6 +33,10 @@ builder.Services.AddRateLimiter(options =>
         }));
 });
 
+// Base64 of a header has no business carrying capitals for no reason, and the page reads
+// these names directly.
+var ThemeJson = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+
 var app = builder.Build();
 
 app.UseRateLimiter();
@@ -58,6 +64,7 @@ app.MapGet("/preview", (PageTemplate pages, IConfiguration config) => pages.Rend
  */
 app.MapGet("/preview/capture", async (
     string? url,
+    HttpContext http,
     SiteCapture capture,
     CancellationToken ct) =>
 {
@@ -73,6 +80,15 @@ app.MapGet("/preview/capture", async (
     if (result.Png is null)
     {
         return Results.Problem(detail: result.Problem, statusCode: StatusCodes.Status502BadGateway);
+    }
+
+    // The theme rides along on a header rather than turning the response into JSON with a
+    // megabyte of base64 image inside it. The page is fetching this anyway to read the
+    // problem details on failure, so it can read a header just as easily.
+    if (result.Theme is { IsEmpty: false })
+    {
+        var json = JsonSerializer.Serialize(result.Theme, ThemeJson);
+        http.Response.Headers["X-Preview-Theme"] = Convert.ToBase64String(Encoding.UTF8.GetBytes(json));
     }
 
     return Results.File(result.Png, "image/png");

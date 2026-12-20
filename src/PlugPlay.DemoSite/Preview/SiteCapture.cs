@@ -6,9 +6,9 @@ using Microsoft.Playwright;
 namespace PlugPlay.DemoSite.Preview;
 
 /// <summary>The outcome of a capture: a PNG, or a reason a visitor can read.</summary>
-public sealed record CaptureResult(byte[]? Png, int Height, string? Problem)
+public sealed record CaptureResult(byte[]? Png, int Height, SiteTheme? Theme, string? Problem)
 {
-    public static CaptureResult Failed(string problem) => new(null, 0, problem);
+    public static CaptureResult Failed(string problem) => new(null, 0, null, problem);
 }
 
 /// <summary>Screenshots a public web page with a headless browser.</summary>
@@ -112,25 +112,49 @@ public sealed class SiteCapture(ILogger<SiteCapture> log) : IAsyncDisposable
 
             log.LogInformation("Captured {Url}: page {Height}px, taking {Clipped}px.", url, height, clipped);
 
-            // FullPage as well as Clip. A clip region taller than the window is silently
-            // cut back to the window without it, which looks like a working capture of a
-            // site that happens to be exactly one screen tall.
+            // Grow the window to the height we want and take one ordinary screenshot,
+            // rather than a full-page one clipped back.
             //
-            // Stitching a tall page together takes far longer than loading it did, so this
-            // gets its own generous timeout rather than the default. Animations are frozen
-            // for the same reason: Playwright waits on them otherwise, and a hero section
-            // that loops forever never settles.
+            // A full-page capture renders the whole document however tall it is, 7000px
+            // and up on a marketing site, and then throws most of it away. Worse, it gets
+            // there by scrolling, which on anything with scroll-triggered animation sets
+            // the entire page animating while the capture is running. One real site here
+            // went from four seconds to reliably past forty-five that way.
+            //
+            // The cost is that a hero sized in vh grows with the window. That is a real
+            // loss of fidelity at the top of some pages, and still the better trade: a
+            // slightly tall hero beats a capture that times out.
+            await page.SetViewportSizeAsync(ViewportWidth, clipped);
+            await page.WaitForTimeoutAsync(400);
+
             var png = await page.ScreenshotAsync(new PageScreenshotOptions
             {
                 Type = ScreenshotType.Png,
-                FullPage = true,
-                Clip = new Clip { X = 0, Y = 0, Width = ViewportWidth, Height = clipped },
                 Animations = ScreenshotAnimations.Disabled,
                 Caret = ScreenshotCaret.Hide,
-                Timeout = 45_000,
+                Timeout = 30_000,
             });
 
-            return new CaptureResult(png, clipped, null);
+            // Read off the same visit that took the picture. The browser is already
+            // standing on the page with the stylesheets fetched, the custom properties
+            // resolved and any client-side rendering finished, so this costs one script
+            // evaluation. Parsing the CSS ourselves would mean redoing all of that, worse.
+            //
+            // Not fatal: a page can refuse this a dozen ways, and a preview without a
+            // suggested theme is still a preview.
+            SiteTheme? theme = null;
+
+            try
+            {
+                var probe = await page.EvaluateAsync<Dictionary<string, string>>(ThemeProbe.Script);
+                theme = probe is null ? null : SiteTheme.From(probe);
+            }
+            catch (PlaywrightException e)
+            {
+                log.LogInformation(e, "Could not read a theme from {Url}.", url);
+            }
+
+            return new CaptureResult(png, clipped, theme, null);
         }
         catch (TimeoutException)
         {
