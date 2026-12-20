@@ -25,6 +25,20 @@
     <DockerServiceName>demo</DockerServiceName>
     <!-- The compose files live in the repository root, not beside this project. Without
          these the tooling looks for docker-compose.yml in this folder and fails. -->
+    <!--
+      Regular, not Fast. Fast mode is the Visual Studio default for Debug: it builds only
+      an early stage of the Dockerfile, bind-mounts the project folder from the host over
+      /app and runs the binary you built on Windows inside the container. It works for the
+      shape of Dockerfile Visual Studio generates, which has a "base" stage; ours do not,
+      so it guessed, and for the demo site it guessed "widget", the Node stage that builds
+      the widget bundle. A .NET application mounted into a Node image does not start, and
+      the first symptom is a tag collision on demo:dev.
+
+      Regular mode builds the real image, the same one Compose builds from a terminal, and
+      runs it. Slower on edit, correct, and the right trade for a stack that exists to be
+      demonstrated rather than stepped through.
+    -->
+    <DockerDevelopmentMode>Regular</DockerDevelopmentMode>
     <!-- A stable project name. Without it Visual Studio generates one per machine, so F5
          and "docker compose" from a terminal manage two separate sets of containers that
          then fight over the same ports. -->

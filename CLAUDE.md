@@ -25,7 +25,7 @@ scans the working directory and refuses when it finds a project it cannot read; 
 down, the `dotnet` CLI skips it and every command works on a clean clone with no Visual
 Studio anywhere.
 
-Three things in that file are easy to get wrong, and all three were got wrong first:
+Four things in that file are easy to get wrong, and all four were got wrong first:
 
 - The SDK is `Microsoft.Docker.Sdk` and is referenced without a version. A version sends
   MSBuild to NuGet, which does not have it, and the project will not load.
@@ -33,7 +33,16 @@ Three things in that file are easy to get wrong, and all three were got wrong fi
   itself, so pointing it at `..\docker-compose.yml` looks for `docker-compose.yml.yml`.
 - Without `DockerComposeProjectName`, Visual Studio generates one per machine, and F5 and
   `docker compose` from a terminal then run two separate sets of containers that fight
-  over the same ports.
+  over the same ports. It has to agree with the `name:` at the top of
+  `docker-compose.yml`, which is there for the same reason: Compose would otherwise name
+  the project after whatever folder the repository was cloned into.
+- `DockerDevelopmentMode` must be `Regular`. Visual Studio defaults Debug builds to Fast
+  mode, which builds one early stage of the Dockerfile, bind-mounts the project folder
+  over `/app` and runs the binary built on the host. That assumes the Dockerfile shape
+  Visual Studio generates, with a `base` stage. Ours have no such stage, so it guesses:
+  for the demo site it picked `widget`, the Node stage, and tried to run a .NET
+  application inside a Node image. The error that surfaces is a tag collision on
+  `demo:dev`, which says nothing about any of this.
 
 It builds: `MSBuild.exe docker\docker-compose.dcproj` from a Visual Studio install exits
 zero, with one warning that the one-shot `seed` service cannot be attached to, which is
