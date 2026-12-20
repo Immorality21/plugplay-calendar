@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Playwright" />
+  </ItemGroup>
+
+  <!-- Outside wwwroot on purpose, so static files cannot serve them with their
+       placeholders intact. That also keeps them out of the default content globs. -->
+  <ItemGroup>
+    <Content Include="Pages\**\*.html" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!--
+    The widget is built by Vite, not by MSBuild, so its bundle is copied in rather than
+    produced here. In production this file would come from a CDN and the demo site would
+    carry no copy at all; locally, serving it from the same origin keeps the number of
+    things that have to be running down to two.
+
+    Condition rather than a hard dependency: a clean clone has no dist folder yet, and the
+    build should say so once instead of failing until someone runs npm.
+  -->
+  <Target Name="CopyWidgetBundle" BeforeTargets="BeforeBuild">
+    <PropertyGroup>
+      <WidgetBundle>$(MSBuildThisFileDirectory)..\PlugPlay.Widget\dist\w.js</WidgetBundle>
+    </PropertyGroup>
+
+    <Warning Condition="!Exists('$(WidgetBundle)')"
+             Text="No widget bundle at $(WidgetBundle). Run 'npm --prefix src/PlugPlay.Widget run build', or the demo pages will load nothing." />
+
+    <Copy Condition="Exists('$(WidgetBundle)')"
+          SourceFiles="$(WidgetBundle)"
+          DestinationFolder="$(MSBuildThisFileDirectory)wwwroot"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>

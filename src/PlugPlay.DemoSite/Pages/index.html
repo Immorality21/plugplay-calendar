@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Salon Maria — Haarlem</title>
+    <meta name="description" content="A small salon on the Grote Houtstraat. Cuts, colour and the occasional fringe rescue." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500&display=swap"
+    />
+    <link rel="stylesheet" href="/salon.css" />
+  </head>
+  <body>
+    <!--
+      This is the phase 5 demo site: a page that looks like a real hairdresser's, with the
+      widget installed the way a salon would install it. The phase 4 harness at
+      src/PlugPlay.Widget/demo is a blank page for developing against and is not this.
+
+      Nothing here is a framework. A salon's site is whatever their web person built in
+      2019, so the honest test of "does the widget inherit a host site's look" is a page
+      with its own typography and palette and no build step.
+    -->
+    <header class="masthead">
+      <a class="wordmark" href="/">
+        Salon<span>Maria</span>
+      </a>
+
+      <nav>
+        <a href="#services">Services</a>
+        <a href="#team">Team</a>
+        <a href="#visit">Visit</a>
+      </nav>
+
+      <!--
+        Modal mode. The widget inserts an opener button directly after its own script tag,
+        so the tag sits exactly where the button belongs.
+      -->
+      <script
+        src="/w.js"
+        data-key="{{PLUGPLAY_KEY}}"
+        data-api="{{PLUGPLAY_API}}"
+        data-mode="modal"
+        data-label="Book now"
+      ></script>
+    </header>
+
+    <main>
+      <section class="hero">
+        <p class="kicker">Grote Houtstraat 118, Haarlem</p>
+        <h1>A small salon that runs on time.</h1>
+        <p class="lede">
+          Two chairs, no music you have to shout over, and an espresso machine that works.
+          Maria has cut hair here since 2011. Joran joined in 2019 and does most of the
+          colour.
+        </p>
+        <a class="cta" href="#book">See this week</a>
+      </section>
+
+      <section id="services" class="services">
+        <h2>What we do</h2>
+        <dl>
+          <div>
+            <dt>Cut and blow-dry</dt>
+            <dd>Wash, cut and finish. Thirty minutes, and we mean thirty.</dd>
+          </div>
+          <div>
+            <dt>Colour and cut</dt>
+            <dd>Full colour with a cut and finish. Allow an hour and a half.</dd>
+          </div>
+          <div>
+            <dt>Fringe trim</dt>
+            <dd>In and out. Walk in if we are free, book it if you would rather be sure.</dd>
+          </div>
+        </dl>
+      </section>
+
+      <!--
+        Inline mode. The panel is inserted after this script tag and inherits the custom
+        properties set on .booking below, which is the only channel a host page has into
+        the widget's styling.
+      -->
+      <section id="book" class="booking">
+        <h2>Book a chair</h2>
+        <p class="sub">Pick a service and a time. No account, no phone call.</p>
+
+        <script
+          src="/w.js"
+          data-key="{{PLUGPLAY_KEY}}"
+          data-api="{{PLUGPLAY_API}}"
+        ></script>
+      </section>
+
+      <section id="team" class="team">
+        <h2>Who you will get</h2>
+        <div class="people">
+          <article>
+            <h3>Maria</h3>
+            <p>Cuts, and the one to ask if you are growing something out.</p>
+          </article>
+          <article>
+            <h3>Joran</h3>
+            <p>Colour, balayage, and putting right what someone else did.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="visit" class="visit">
+        <h2>Visit</h2>
+        <div class="columns">
+          <div>
+            <h3>Hours</h3>
+            <table>
+              <tr><th scope="row">Mon to Fri</th><td>09:00&ndash;12:30, 13:30&ndash;17:30</td></tr>
+              <tr><th scope="row">Saturday</th><td>09:00&ndash;16:00</td></tr>
+              <tr><th scope="row">Sunday</th><td>Closed</td></tr>
+            </table>
+            <p class="note">We shut for lunch. It is a two-person salon.</p>
+          </div>
+          <div>
+            <h3>Finding us</h3>
+            <p>
+              Grote Houtstraat 118<br />
+              2011 SR Haarlem<br />
+              <a href="tel:+31235550118">023 555 0118</a>
+            </p>
+            <p class="note">Five minutes from the station, past the Grote Markt.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>
+        A fictional salon, built to show the booking widget on a page that is not a blank
+        one. <a href="/preview">See the widget on your own site &rarr;</a>
+      </p>
+    </footer>
+  </body>
+</html>

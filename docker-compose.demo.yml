@@ -1,0 +1,69 @@
+# The applications. An overlay rather than a profile inside docker-compose.yml, because
+# Visual Studio's container tooling is given a list of compose files and starts what is in
+# them; a profile it does not pass through would mean F5 quietly bringing up the database
+# and nothing else.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d --build
+#
+# Plain "docker compose up -d" therefore still starts only Postgres and Mailpit, which is
+# what the development loop in CLAUDE.md expects.
+
+services:
+  #
+  # Behind a profile, so that "docker compose up -d" still brings up only the two
+  # dependencies and the documented development loop is unchanged. To run the whole thing
+  # in containers instead:
+  #
+  #   docker compose --profile demo up -d --build
+  #
+  # The API answers on http://localhost:5080 and the demo site on http://localhost:5090,
+  # which are the same ports the development loop uses, so the seeded key's origin
+  # allow-list covers both either way.
+
+  # One shot: applies the migrations and puts the salon in, then exits. Everything else
+  # waits for it to finish, because an empty database means the widget's first call is a
+  # 401 and that looks like a broken widget.
+  seed:
+    build:
+      context: .
+      dockerfile: src/PlugPlay.Api/Dockerfile
+    command: ["--seed", "--fresh"]
+    environment:
+      ConnectionStrings__Postgres: "Host=postgres;Port=5432;Database=plugplay;Username=plugplay;Password=plugplay"
+      # A fixed key, so the API and the demo site can both be handed it without anyone
+      # reading it off the seeder's output first. Public by design and obviously fake.
+      PlugPlay__SeedKey: "pk_test_demokeyforcomposerunsxyz"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build:
+      context: .
+      dockerfile: src/PlugPlay.Api/Dockerfile
+    environment:
+      ConnectionStrings__Postgres: "Host=postgres;Port=5432;Database=plugplay;Username=plugplay;Password=plugplay"
+    ports:
+      - "5080:8080"
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  demo:
+    build:
+      context: .
+      dockerfile: src/PlugPlay.DemoSite/Dockerfile
+    environment:
+      PlugPlay__PublishableKey: "pk_test_demokeyforcomposerunsxyz"
+      # The browser makes this call, not the container, so it has to be the address the
+      # browser can reach. "http://api:8080" would resolve inside the network and nowhere
+      # on the machine looking at the page.
+      PlugPlay__ApiBase: "http://localhost:5080"
+    ports:
+      - "5090:8080"
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    restart: unless-stopped

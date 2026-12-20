@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Preview the widget on any site — PlugPlay</title>
+    <meta name="robots" content="noindex" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400&display=swap"
+    />
+    <link rel="stylesheet" href="/preview.css" />
+  </head>
+  <body>
+    <!--
+      Preview: point it at a public URL, get a picture of that page with the real widget
+      running on top of it.
+
+      The picture is the honest part of this. Rehosting the fetched page would be
+      interactive, and would also mean maintaining a small browser: a client-rendered site
+      comes back blank, the site's own API calls fail CORS from this origin, and its
+      content security policy refuses our script. A screenshot was taken by a browser that
+      really visited the page, so it looks right whatever the page is built with. What it
+      cannot do is scroll or be clicked behind the widget, which is said on the page rather
+      than left for someone to discover.
+
+      The widget cannot inherit anything from the page behind it either, because that page
+      is a PNG: no DOM, no stylesheet, nothing to inherit from. Hence the theme controls.
+      They set the same ten custom properties a real installation sets, live, and hand back
+      the CSS to paste. Styling is the question people actually have when they see the
+      widget on their own site, and showing it permanently in default colours answers the
+      wrong one.
+    -->
+    <header>
+      <p class="wordmark">PlugPlay</p>
+      <h1>See the widget on your own site</h1>
+      <p class="lede">
+        Paste a page address. We take a picture of it and run the real booking widget on
+        top, with demo services behind it. Nothing is installed and nothing is changed on
+        your site.
+      </p>
+    </header>
+
+    <main>
+      <form id="form" autocomplete="off">
+        <label class="field">
+          <span>Page address</span>
+          <input
+            id="url"
+            name="url"
+            type="url"
+            inputmode="url"
+            placeholder="https://your-salon.example"
+            required
+          />
+        </label>
+        <button type="submit" id="go">Preview</button>
+      </form>
+
+      <p class="hint">
+        Any public page. A site behind a login or on a private network cannot be reached
+        from here.
+      </p>
+
+      <p id="status" role="status" aria-live="polite" hidden></p>
+
+      <section id="stage" class="stage" hidden>
+        <div class="toolbar">
+          <span class="caption">Picture of the page. The widget on it is live.</span>
+          <div class="positions" role="group" aria-label="Widget position">
+            <button type="button" data-pos="left">Left</button>
+            <button type="button" data-pos="centre" aria-pressed="true">Centre</button>
+            <button type="button" data-pos="right">Right</button>
+          </div>
+        </div>
+
+        <section class="theming">
+          <h2>Make it yours</h2>
+          <p class="sub">
+            The widget cannot read the styling of the page behind it: that page is a
+            picture. So the browser that took the screenshot read the page's real
+            computed styles while it was there, and the widget above is already wearing
+            them. These are the custom properties a real installation sets; change any of
+            them and the widget follows.
+          </p>
+
+          <div class="suggestion" id="suggestion" hidden>
+            <div class="swatches" id="swatches"></div>
+            <div class="suggestion-text">
+              <strong>Themed from your site</strong>
+              <span id="suggestion-detail"></span>
+            </div>
+          </div>
+
+          <div class="controls">
+            <label class="control">
+              <span>Accent</span>
+              <!-- The native colour input is stretched over the whole pill and made
+                   invisible, so the swatch and the hex beside it are what you click. On
+                   its own it renders as a small unlabelled box that does not read as a
+                   control at all. -->
+              <span class="colour">
+                <span class="colour-chip" id="accent-chip"></span>
+                <span class="colour-hex" id="accent-hex">#1f2937</span>
+                <input type="color" id="accent" value="#1f2937" aria-label="Accent colour" />
+              </span>
+            </label>
+
+            <label class="control">
+              <span>Corners</span>
+              <select id="radius">
+                <option value="0">Square</option>
+                <option value="2px">Barely</option>
+                <option value="8px" selected>Default</option>
+                <option value="14px">Round</option>
+              </select>
+            </label>
+
+            <label class="control">
+              <span>Typeface</span>
+              <select id="font">
+                <option value="">The visitor's system font</option>
+                <option value='"Inter", ui-sans-serif, system-ui, sans-serif'>Inter</option>
+                <option value='Georgia, "Times New Roman", serif'>Georgia</option>
+                <option value='ui-rounded, "SF Pro Rounded", "Segoe UI", sans-serif'>Rounded</option>
+                <option value='ui-monospace, "IBM Plex Mono", monospace'>Monospace</option>
+              </select>
+            </label>
+
+            <label class="control">
+              <span>Surface</span>
+              <select id="scheme">
+                <option value="light" selected>Light</option>
+                <option value="dark">Dark</option>
+              </select>
+            </label>
+
+
+            <!-- In the controls rather than beside the suggestion, because a site can
+                 yield nothing readable, and then the suggestion never appears and
+                 there is no way back to the widget's own look. -->
+            <button type="button" id="reset" class="plain">Use the plain look</button>
+          </div>
+
+          <details class="snippet">
+            <summary>The CSS for this, to paste into your own stylesheet</summary>
+            <pre id="css"></pre>
+            <button type="button" id="copy" class="plain">Copy</button>
+            <p class="note">
+              Set these on any ancestor of the script tag. Custom properties inherit
+              through the widget's shadow boundary; nothing else does, which is what stops
+              a host page's stylesheet breaking the widget by accident.
+            </p>
+          </details>
+        </section>
+
+        <div class="viewport">
+          <img id="shot" alt="" />
+
+          <!--
+            The widget mounts where its script tag sits, so the tag lives inside the
+            overlay. One literal tag, exactly as a salon would paste it. The theme comes
+            from custom properties set on this div, which is the only channel into the
+            widget's styling and the same one the salon site uses.
+          -->
+          <div class="overlay" id="overlay">
+            <script
+              src="/w.js"
+              data-key="{{PLUGPLAY_KEY}}"
+              data-api="{{PLUGPLAY_API}}"
+            ></script>
+          </div>
+        </div>
+
+      </section>
+    </main>
+
+    <footer>
+      <p>
+        There is also a <a href="/">full demo site</a> with the widget properly installed
+        and themed to match the page.
+      </p>
+    </footer>
+
+    <script>
+      const form = document.getElementById('form');
+      const input = document.getElementById('url');
+      const go = document.getElementById('go');
+      const status = document.getElementById('status');
+      const stage = document.getElementById('stage');
+      const shot = document.getElementById('shot');
+      const overlay = document.getElementById('overlay');
+
+      let objectUrl = null;
+
+      function say(message, kind) {
+        status.textContent = message;
+        status.className = kind ?? '';
+        status.hidden = !message;
+      }
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+
+        const url = input.value.trim();
+        if (!url) return;
+
+        go.disabled = true;
+        say('Loading that page and taking a picture. Up to a minute for a long one.', 'working');
+
+        try {
+          const response = await fetch(`/preview/capture?url=${encodeURIComponent(url)}`);
+
+          if (!response.ok) {
+            // The endpoint answers ProblemDetails, and its wording is written for whoever
+            // typed the address, so it is shown rather than replaced.
+            let detail = 'That page could not be previewed.';
+            try {
+              const problem = await response.json();
+              if (problem?.detail) detail = problem.detail;
+            } catch {
+              /* A rate-limit response has no body. The default covers it. */
+            }
+
+            if (response.status === 429) {
+              detail = 'That is a lot of previews. Give it a minute.';
+            }
+
+            say(detail, 'bad');
+            return;
+          }
+
+          suggested = readTheme(response.headers.get('X-Preview-Theme'));
+          showSuggestion();
+
+          // Applied rather than offered. Someone who has just typed their own address is
+          // asking what the widget looks like on their site, and answering that with the
+          // default grey plus a button to press answers a question nobody asked.
+          adopt();
+
+          const blob = await response.blob();
+          if (objectUrl) URL.revokeObjectURL(objectUrl);
+          objectUrl = URL.createObjectURL(blob);
+
+          shot.src = objectUrl;
+          shot.alt = `Screenshot of ${url}`;
+          stage.hidden = false;
+          say('');
+          stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } catch {
+          say('Could not reach the preview service. Is it still running?', 'bad');
+        } finally {
+          go.disabled = false;
+        }
+      });
+
+      for (const button of document.querySelectorAll('.positions button')) {
+        button.addEventListener('click', () => {
+          for (const other of document.querySelectorAll('.positions button')) {
+            other.setAttribute('aria-pressed', String(other === button));
+          }
+          overlay.dataset.pos = button.dataset.pos;
+        });
+      }
+
+      /* ---- What the site itself does -------------------------------------------------- */
+
+      const suggestion = document.getElementById('suggestion');
+      const swatches = document.getElementById('swatches');
+      const suggestionDetail = document.getElementById('suggestion-detail');
+
+      let suggested = null;
+
+      /**
+       * The theme the capture read off the target page, handed over on a header.
+       *
+       * Everything here is a heuristic and any field can be missing, so nothing is
+       * trusted: it is shown as a suggestion with a button, never applied on its own. A
+       * wrong guess that applied itself would look like the widget being broken.
+       */
+      function readTheme(header) {
+        if (!header) return null;
+
+        try {
+          const theme = JSON.parse(atob(header));
+          return theme && (theme.accent || theme.surface) ? theme : null;
+        } catch {
+          return null;
+        }
+      }
+
+      function showSuggestion() {
+        if (!suggested) {
+          suggestion.hidden = true;
+          return;
+        }
+
+        swatches.replaceChildren(
+          ...['accent', 'surface', 'text', 'line']
+            .filter((name) => suggested[name])
+            .map((name) => {
+              const chip = document.createElement('span');
+              chip.className = 'swatch';
+              chip.style.background = suggested[name];
+              chip.title = `${name}: ${suggested[name]}`;
+              return chip;
+            }),
+        );
+
+        const family = (suggested.font ?? '').split(',')[0].replace(/["']/g, '').trim();
+        const bits = [];
+        if (suggested.accent) bits.push(suggested.accent);
+        if (family) bits.push(family);
+        if (suggested.radius) bits.push(`${suggested.radius} corners`);
+
+        suggestionDetail.textContent = bits.length
+          ? bits.join(' · ')
+          : 'colours only';
+
+        suggestion.hidden = false;
+      }
+
+      /** Puts a read theme into the controls and onto the widget. */
+      function adopt() {
+        if (!suggested) return;
+
+        if (suggested.accent) accent.value = suggested.accent;
+
+        // The site's actual radius, added to the list rather than rounded to the nearest
+        // preset. Snapping a site's 4px to 2px makes "use these" not quite use these.
+        if (suggested.radius) {
+          if (![...radius.options].some((o) => o.value === suggested.radius)) {
+            const option = document.createElement('option');
+            option.value = suggested.radius;
+            option.textContent = `From your site: ${suggested.radius}`;
+            radius.append(option);
+          }
+          radius.value = suggested.radius;
+        }
+
+        if (suggested.font) {
+          // Not one of the listed faces: add it, so the site's own stack is selectable.
+          let option = [...font.options].find((o) => o.value === suggested.font);
+          if (!option) {
+            option = document.createElement('option');
+            option.value = suggested.font;
+            option.textContent = `From your site: ${suggested.font.split(',')[0].replace(/["']/g, '')}`;
+            font.append(option);
+          }
+          font.value = suggested.font;
+        }
+
+        theme(suggested);
+      }
+
+      /* ---- Theming ------------------------------------------------------------------ */
+
+      const accent = document.getElementById('accent');
+      const radius = document.getElementById('radius');
+      const font = document.getElementById('font');
+      const scheme = document.getElementById('scheme');
+      const cssOut = document.getElementById('css');
+      const copy = document.getElementById('copy');
+      const reset = document.getElementById('reset');
+
+      /** The widget's own defaults, so Reset means "as it ships" rather than "blank". */
+      const DEFAULTS = { accent: '#1f2937', radius: '8px', font: '', scheme: 'light' };
+
+      const SURFACES = {
+        light: {
+          '--pp-text': '#111827',
+          '--pp-muted': '#6b7280',
+          '--pp-surface': '#ffffff',
+          '--pp-sunk': '#f3f4f6',
+          '--pp-line': '#d1d5db',
+        },
+        dark: {
+          '--pp-text': '#e8eaed',
+          '--pp-muted': '#9aa0a6',
+          '--pp-surface': '#1f2125',
+          '--pp-sunk': '#2a2d32',
+          '--pp-line': '#3c4043',
+        },
+      };
+
+      /**
+       * Black or white on the accent, whichever a reader can actually see.
+       *
+       * Relative luminance rather than a brightness average: the eye is far more
+       * sensitive to green than to blue, and averaging puts white text on yellow.
+       */
+      function readableOn(hex) {
+        const channel = (c) => {
+          const v = parseInt(hex.slice(c, c + 2), 16) / 255;
+          return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+        };
+
+        const luminance = 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
+        return luminance > 0.4 ? '#111827' : '#ffffff';
+      }
+
+      function theme(from) {
+        // Applying a read theme uses its own surface, text and line rather than the
+        // light/dark pair, because those are the actual colours of the site.
+        const surfaces = from
+          ? {
+              '--pp-text': from.text,
+              '--pp-muted': from.muted,
+              '--pp-surface': from.surface,
+              '--pp-sunk': from.sunk,
+              '--pp-line': from.line,
+            }
+          : SURFACES[scheme.value];
+
+        const properties = {
+          '--pp-accent': accent.value,
+          '--pp-accent-text': readableOn(accent.value),
+          ...Object.fromEntries(Object.entries(surfaces).filter(([, v]) => v)),
+          '--pp-radius': radius.value,
+        };
+
+        if (font.value) {
+          properties['--pp-font'] = font.value;
+        }
+
+        for (const [name, value] of Object.entries(properties)) {
+          overlay.style.setProperty(name, value);
+        }
+
+        // Anything the controls do not set has to be cleared, or a property survives a
+        // change back to the default and the preview stops matching the CSS below it.
+        if (!font.value) {
+          overlay.style.removeProperty('--pp-font');
+        }
+
+        const lines = Object.entries(properties)
+          .map(([name, value]) => `  ${name}: ${value};`)
+          .join('\n');
+
+        cssOut.textContent = `/* On any ancestor of the PlugPlay script tag */\n.booking {\n${lines}\n}`;
+
+        accentChip.style.background = accent.value;
+        accentHex.textContent = accent.value;
+      }
+
+      const accentChip = document.getElementById('accent-chip');
+      const accentHex = document.getElementById('accent-hex');
+
+      for (const control of [accent, radius, font, scheme]) {
+        control.addEventListener('input', () => theme());
+      }
+
+      reset.addEventListener('click', () => {
+        accent.value = DEFAULTS.accent;
+        radius.value = DEFAULTS.radius;
+        font.value = DEFAULTS.font;
+        scheme.value = DEFAULTS.scheme;
+        theme();
+      });
+
+      copy.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(cssOut.textContent);
+          copy.textContent = 'Copied';
+        } catch {
+          // Clipboard access can be refused, and silently failing on a copy button is
+          // worse than saying so.
+          copy.textContent = 'Select it and copy';
+        }
+
+        setTimeout(() => {
+          copy.textContent = 'Copy';
+        }, 2000);
+      });
+
+      theme();
+    </script>
+  </body>
+</html>

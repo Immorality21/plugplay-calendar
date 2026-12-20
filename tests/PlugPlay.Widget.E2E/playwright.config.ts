@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 export const API = 'http://localhost:5080';
 const HARNESS = 'http://localhost:5173';
+export const DEMO = 'http://localhost:5090';
 
 /**
  * The widget against the real API, not against fixtures.
@@ -58,6 +59,20 @@ export default defineConfig({
       url: `${HARNESS}/demo/`,
       reuseExistingServer: !process.env['CI'],
       timeout: 60_000,
+      stdout: 'ignore',
+      stderr: 'pipe',
+    },
+    {
+      // The phase 5 demo site. It serves the built bundle rather than Vite's module
+      // graph, which is the only place two script tags on one page can be exercised:
+      // document.currentScript is null for a module script, so the harness can only ever
+      // carry one widget.
+      command: `dotnet run --project src/PlugPlay.DemoSite --urls ${DEMO}`,
+      cwd: '../..',
+      url: DEMO,
+      env: { ASPNETCORE_ENVIRONMENT: 'Development' },
+      reuseExistingServer: !process.env['CI'],
+      timeout: 120_000,
       stdout: 'ignore',
       stderr: 'pipe',
     },

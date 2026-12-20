@@ -1,8 +1,19 @@
 # Local development dependencies. Nothing here is a production topology.
+#
+# No container_name on either service. An explicit name is global to the Docker daemon
+# rather than scoped to the Compose project, so a second clone of this repository, or one
+# left running from an earlier branch, refuses to start with a name conflict instead of
+# getting its own containers. Compose names them after the project directory by default,
+# which is what makes two checkouts able to coexist.
+# One project name for everybody. Compose otherwise names the project after the directory,
+# which is the folder someone happened to clone into, while Visual Studio uses the name in
+# docker-compose.dcproj. Left to differ, F5 and a terminal build two separate sets of
+# containers that then fight over the same ports.
+name: plugplay
+
 services:
   postgres:
     image: postgres:18-alpine
-    container_name: plugplay-postgres
     environment:
       POSTGRES_DB: plugplay
       POSTGRES_USER: plugplay
@@ -28,7 +39,6 @@ services:
   # sends a real customer an email. Web UI on http://localhost:8025.
   mailpit:
     image: axllent/mailpit:latest
-    container_name: plugplay-mailpit
     ports:
       - "1025:1025"
       - "8025:8025"

@@ -1,0 +1,420 @@
+/* The preview tool's own chrome. Deliberately unlike the salon site: this is PlugPlay
+   talking, and it should not be mistaken for part of whatever page is being previewed. */
+
+:root {
+  --ground: #f4f6f9;
+  --surface: #ffffff;
+  --sunk: #eceff4;
+  --rule: #d3dae3;
+  --ink: #1a2232;
+  --ink-soft: #5a6578;
+  --ink-faint: #8b95a6;
+  --accent: #2f4f8f;
+  --bad: #b42318;
+  --sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+header, main, footer {
+  max-width: 1000px;
+  margin-inline: auto;
+  padding-inline: 20px;
+}
+
+header { padding-block: 48px 28px; }
+
+.wordmark {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin: 0 0 10px;
+}
+
+h1 {
+  font-size: clamp(1.6rem, 1.2rem + 1.8vw, 2.1rem);
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  margin: 0 0 10px;
+}
+
+.lede {
+  color: var(--ink-soft);
+  max-width: 56ch;
+  margin: 0;
+}
+
+/* ---- The form ---------------------------------------------------------- */
+form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1 1 22rem;
+  min-width: 0;
+}
+
+.field span {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+input {
+  font: inherit;
+  padding: 10px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--surface);
+  color: inherit;
+  width: 100%;
+}
+
+input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+button[type='submit'] {
+  font: 500 1rem var(--sans);
+  padding: 10px 20px;
+  border: none;
+  border-radius: 6px;
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+}
+
+button[type='submit']:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.hint {
+  font-size: 0.875rem;
+  color: var(--ink-faint);
+  margin: 10px 0 0;
+}
+
+#status {
+  margin: 18px 0 0;
+  font-size: 0.9375rem;
+  padding: 10px 14px;
+  border-radius: 6px;
+  background: var(--sunk);
+  color: var(--ink-soft);
+}
+
+#status.bad {
+  background: #fdeceb;
+  color: var(--bad);
+}
+
+/* ---- The stage --------------------------------------------------------- */
+.stage { margin-block: 28px 56px; }
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 10px;
+}
+
+.caption {
+  font-size: 0.8125rem;
+  color: var(--ink-faint);
+}
+
+.positions {
+  display: flex;
+  gap: 4px;
+  background: var(--sunk);
+  border-radius: 6px;
+  padding: 3px;
+}
+
+.positions button {
+  font: 500 0.8125rem var(--sans);
+  border: none;
+  background: none;
+  color: var(--ink-soft);
+  padding: 5px 11px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.positions button[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgb(26 34 50 / 12%);
+}
+
+/*
+  The screenshot and the widget share a stacking context. The image sets the height, so the
+  overlay can be absolutely positioned against it without either one being measured in
+  JavaScript.
+*/
+.viewport {
+  position: relative;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--surface);
+  line-height: 0;
+}
+
+.viewport img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.overlay {
+  position: absolute;
+  top: 28px;
+  width: min(380px, 86%);
+  line-height: 1.55;
+  /* The widget brings its own surface and border; this is only the drop shadow that lifts
+     it off the page behind it, which a real installation would not have. */
+  filter: drop-shadow(0 8px 28px rgb(0 0 0 / 22%));
+}
+
+.overlay { left: 50%; transform: translateX(-50%); }
+.overlay[data-pos='left'] { left: 28px; transform: none; }
+.overlay[data-pos='right'] { left: auto; right: 28px; transform: none; }
+.overlay[data-pos='centre'] { left: 50%; right: auto; transform: translateX(-50%); }
+
+footer {
+  padding-block: 0 56px;
+  font-size: 0.875rem;
+  color: var(--ink-faint);
+}
+
+footer p { margin: 0; }
+
+@media (max-width: 560px) {
+  .overlay { top: 14px; }
+  .overlay[data-pos='left'] { left: 14px; }
+  .overlay[data-pos='right'] { right: 14px; }
+}
+
+/* ---- Theme controls ----------------------------------------------------- */
+/*
+  The widget takes its look from ten custom properties set on an ancestor, and the page
+  behind it in the preview is a flat image with nothing to inherit from. These controls
+  set those properties on the overlay, so the widget restyles as they change, and print
+  the CSS to paste into a real site.
+*/
+
+.theming {
+  margin-top: 22px;
+  padding: 18px 20px 20px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+}
+
+.theming h2 {
+  font-size: 1rem;
+  margin: 0 0 4px;
+  letter-spacing: -0.01em;
+}
+
+.theming .sub {
+  margin: 0 0 16px;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+  max-width: 62ch;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px 18px;
+}
+
+.control {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.control span {
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--ink-soft);
+}
+
+.control select {
+  font: inherit;
+  font-size: 0.9375rem;
+  padding: 7px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--surface);
+  color: inherit;
+}
+
+.control input[type='color'] {
+  /* Browsers give this a chunky default chrome; this trims it to a swatch. */
+  inline-size: 3.25rem;
+  block-size: 2.25rem;
+  padding: 2px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+button.plain {
+  font: 500 0.875rem var(--sans);
+  padding: 7px 14px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+button.plain:hover {
+  color: var(--ink);
+  border-color: var(--ink-faint);
+}
+
+.snippet {
+  margin-top: 16px;
+  border-top: 1px solid var(--rule);
+  padding-top: 14px;
+}
+
+.snippet summary {
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.snippet summary:hover { color: var(--ink); }
+
+.snippet pre {
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  background: var(--sunk);
+  border-radius: 6px;
+  padding: 12px 14px;
+  margin: 12px 0 10px;
+  overflow-x: auto;
+}
+
+.snippet .note {
+  font-size: 0.8125rem;
+  color: var(--ink-faint);
+  margin: 10px 0 0;
+  max-width: 62ch;
+}
+
+/* What the target site itself does, offered rather than applied. */
+.suggestion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin-bottom: 16px;
+  padding: 10px 12px;
+  background: var(--sunk);
+  border-radius: 6px;
+}
+
+.swatches { display: flex; gap: 4px; }
+
+.swatch {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  border-radius: 4px;
+  border: 1px solid rgb(0 0 0 / 12%);
+}
+
+.suggestion-text {
+  display: flex;
+  flex-direction: column;
+  margin-right: auto;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+.suggestion-text strong { font-weight: 600; }
+.suggestion-text span { color: var(--ink-soft); font-family: var(--mono); font-size: 0.75rem; }
+
+/* A colour control that looks like one. The native input is a small unlabelled box in
+   every browser and reads as a mystery; this puts a swatch and the hex in a pill and
+   stretches the real input invisibly across it, so the whole thing is the hit area. */
+.colour {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 8px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.colour:hover { border-color: var(--ink-faint); }
+
+.colour:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.colour-chip {
+  inline-size: 1.4rem;
+  block-size: 1.4rem;
+  border-radius: 5px;
+  border: 1px solid rgb(0 0 0 / 15%);
+  flex: none;
+}
+
+.colour-hex {
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+  text-transform: lowercase;
+}
+
+/* Invisible, on top, and the real control. opacity rather than display or visibility,
+   which would take the colour picker with them. */
+.colour input[type='color'] {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 0;
+  border: none;
+  opacity: 0;
+  cursor: pointer;
+}

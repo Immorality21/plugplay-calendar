@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Lets Visual Studio run the whole stack: set this as the startup project and press F5.
+
+  The SDK name and attributes match what Visual Studio's own container tooling generates,
+  which is where they were taken from rather than guessed. It is unversioned on purpose:
+  the SDK lives in the Visual Studio install, under MSBuild\Sdks\Microsoft.Docker.Sdk, and
+  is not a NuGet package. Pinning a version sends MSBuild to nuget.org, which does not have
+  it, and the project then fails to load.
+
+  Nothing outside Visual Studio can evaluate this file, which is also why it sits one
+  folder down from the repository root. In the root, "dotnet dotnet-ef" scans the working
+  directory, finds a project it cannot read and refuses, which broke the documented
+  quickstart on any machine without Visual Studio. Here the dotnet CLI ignores it and
+  restore, build, test and ef all work on a clean clone.
+-->
+<Project ToolsVersion="15.0" Sdk="Microsoft.Docker.Sdk">
+  <PropertyGroup Label="Globals">
+    <ProjectVersion>2.1</ProjectVersion>
+    <DockerTargetOS>Linux</DockerTargetOS>
+    <ProjectGuid>bc4e1852-51d9-44f9-ad73-5fce5a332a8a</ProjectGuid>
+    <!-- F5 opens the salon site, which is the thing worth looking at first. -->
+    <DockerLaunchAction>LaunchBrowser</DockerLaunchAction>
+    <DockerServiceUrl>http://localhost:5090</DockerServiceUrl>
+    <DockerServiceName>demo</DockerServiceName>
+    <!-- The compose files live in the repository root, not beside this project. Without
+         these the tooling looks for docker-compose.yml in this folder and fails. -->
+    <!--
+      Regular, not Fast. Fast mode is the Visual Studio default for Debug: it builds only
+      an early stage of the Dockerfile, bind-mounts the project folder from the host over
+      /app and runs the binary you built on Windows inside the container. It works for the
+      shape of Dockerfile Visual Studio generates, which has a "base" stage; ours do not,
+      so it guessed, and for the demo site it guessed "widget", the Node stage that builds
+      the widget bundle. A .NET application mounted into a Node image does not start, and
+      the first symptom is a tag collision on demo:dev.
+
+      Regular mode builds the real image, the same one Compose builds from a terminal, and
+      runs it. Slower on edit, correct, and the right trade for a stack that exists to be
+      demonstrated rather than stepped through.
+    -->
+    <DockerDevelopmentMode>Regular</DockerDevelopmentMode>
+    <!-- A stable project name. Without it Visual Studio generates one per machine, so F5
+         and "docker compose" from a terminal manage two separate sets of containers that
+         then fight over the same ports. -->
+    <DockerComposeProjectName>plugplay</DockerComposeProjectName>
+    <DockerComposeBaseFilePath>..\docker-compose</DockerComposeBaseFilePath>
+    <AdditionalComposeFilePaths>..\docker-compose.demo.yml</AdditionalComposeFilePaths>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Both files, in this order: the second adds the API, the seeder and the demo site
+         on top of Postgres and Mailpit. They stay in the repository root so that a plain
+         "docker compose up -d" there still starts the two dependencies. -->
+    <None Include="..\docker-compose.yml" />
+    <None Include="..\docker-compose.demo.yml" />
+  </ItemGroup>
+</Project>
