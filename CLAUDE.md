@@ -23,6 +23,27 @@ Then open `http://localhost:5173/demo/?key=<the key the seeder printed>`. Add
 `dotnet test` needs a running Docker daemon: the integration tests start their own
 Postgres through Testcontainers and apply the real migrations.
 
+## The end-to-end suite
+
+```bash
+npm --prefix tests/PlugPlay.Widget.E2E install
+npm --prefix tests/PlugPlay.Widget.E2E run browsers                  # once
+npm --prefix tests/PlugPlay.Widget.E2E test
+```
+
+That last command is the whole thing: it brings up Postgres, builds and starts the API on
+:5080, starts the harness on :5173, reseeds the salon and runs Chromium against it. Nothing
+has to be running first, and nothing is left running after.
+
+Global setup reseeds with `--fresh` every time and writes the publishable key and the two
+time-off dates to `tests/PlugPlay.Widget.E2E/seed.json` for the specs to read. Those dates
+move with the day the seed ran, so a spec asks for them rather than hard-coding one.
+
+Playwright has both servers answering before it runs global setup, which is why the API
+server's own command is the one that compiles the project. A `dotnet build` in global setup
+would fail on a file lock the moment any source file had changed, because by then the
+server is holding its own output assembly open.
+
 ## Conventions
 
 **No `DbSet` properties on `AppDbContext`.** Entities reach the model through
@@ -75,3 +96,7 @@ the week strip runs in UTC on plain date strings.
 `dotnet build` and `dotnet test` from the root, and
 `npm --prefix src/PlugPlay.Widget run build` if the widget changed. After any model
 change, `dotnet dotnet-ef migrations has-pending-model-changes` should report none.
+
+Run the end-to-end suite too if the widget, the public endpoints or the seeder changed. It
+is the only thing that checks the three of them agree with each other, and it is the only
+thing that would notice the widget asking for a field the API stopped sending.
