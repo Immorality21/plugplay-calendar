@@ -214,8 +214,8 @@ picture, because it is the one people look at first and the one nobody thinks to
 | 2 | Data model and availability engine | Done |
 | 3 | Booking API | Done |
 | 4 | Embeddable widget | Done |
-| 5 | Dashboard and onboarding | Planned |
-| 6 | The demo site | Planned |
+| 5 | The demo site, and preview | Planned |
+| 6 | Dashboard and onboarding | Planned |
 | 7 | Google / Microsoft / ICS sync | Planned |
 | 8 | Billing, observability, CI/CD | Planned |
 
@@ -240,15 +240,17 @@ They were both under `/v1/public` to begin with, told apart by group alone, whic
 `POST /v1/public/bookings` needing a key while `DELETE /v1/public/bookings/{token}` did
 not, with nothing in the URL to say so. The prefix is the only part of a request a reader
 sees before making it, so it is the right place for that boundary. `PublicApi.ManagePrefix`
-is a constant because phase 5 has to build the same link into an email.
+is a constant because phase 6 has to build the same link into an email.
 
 The key carries an origin allow-list and a per-key rate limit. The allow-list stops a key
 lifted from one salon's page source being embedded on another site; it does not stop a
 script calling the API with no `Origin` header at all, and is not meant to. Rate limiting
 and the key's low privilege bound the rest.
 
-Bookings are created `Confirmed`, because nothing sends mail yet. Phase 5 adds the
-confirmation email and `Pending` becomes the state a booking waits in for it.
+Bookings are created `Confirmed`, because nothing sends mail yet. Phase 6 adds the
+confirmation email and `Pending` becomes the state a booking waits in for it. Phase 5 shows
+a booking without one: the widget's manage link is what the customer leaves with until
+then.
 
 Reschedule is deliberately not here. Cancel-and-rebook covers it for now, and the open
 question below has to be settled before a real reschedule endpoint is worth writing.
@@ -301,7 +303,7 @@ Two prerequisites the API needed first, both found by asking what the widget wou
 - A development seeder, because a clean checkout had a correct schema and nothing in it.
 
 `demo/index.html` is a harness: a blank page with a script tag, for developing against. It
-is not the salon site in phase 6 and should not stand in for it.
+is not the salon site in phase 5 and should not stand in for it.
 
 **Closed since.** Both of the things this phase left open are done.
 
@@ -324,32 +326,36 @@ those hours. So the per-resource rows are seeded on the same afternoon as each o
 they would exercise the branch and leave nothing to see. A service only one person performs
 would be the real fix, and there is no way to express that yet.
 
-### Phase 5, dashboard and onboarding
+### Phase 5, the demo site, and preview
+
+Two halves of one thing: showing that the widget works on somebody else's website.
+
+- A demo site: a page that looks like a real hairdresser's website, with the widget
+  installed the way a customer would install it. Showing the product in a plausible context
+  rather than on a blank page, which is also the only honest way to find out whether the
+  widget really does inherit a host site's look. The phase 4 harness does not cover this
+  and should not be allowed to stand in for it.
+- Preview: a public page that takes any URL and shows the widget on that site. No sign-in,
+  because the question it answers is the one somebody has before they have an account.
+
+Ahead of the dashboard, and deliberately. Neither half needs it: the demo site is a static
+page carrying a script tag, preview is a public page, and both authenticate with a seeded
+publishable key. What they do between them is demonstrate the product end to end, from a
+stranger pointing at their own site to a booking taken on a page that looks like a real
+business. The dashboard is how an owner runs the business afterwards, which matters more in
+the long run and demonstrates nothing until there is something to run.
+
+Preview is committed here. How it is built is not: question 5 below has to be settled first,
+because the obvious implementation is impossible and the two that work trade different
+things away.
+
+### Phase 6, dashboard and onboarding
 
 - Sign-up creates the tenant, the owner's membership and a test publishable key in one
   transaction.
 - Guided setup: business details, opening hours, services, then copy the snippet.
 - Day and week calendar, manual booking entry, booking detail, cancellation.
 - Transactional email for confirmation, reminder and cancellation, via Postmark or SES.
-
-### Phase 6, the demo site
-
-A page that looks like a real hairdresser's website, with the widget installed the way a
-customer would install it. The point is to show the product working in a plausible context
-rather than on a blank page, which is also the only honest way to find out whether the
-widget really does inherit a host site's look. The phase 4 harness does not cover this and
-should not be allowed to stand in for it.
-
-Split out of phase 5 rather than bundled with it. The dashboard is the product and the demo
-site is how the product is shown, and the two share no code: one is an authenticated Blazor
-application against the private API, the other is a static page carrying a script tag.
-Bundled together, the demo site is the half that slips whenever the dashboard runs long,
-which is the wrong way round when it is the only surface that shows the widget in the
-setting it was built for.
-
-Preview mode is under consideration for this phase: the dashboard taking any public URL and
-showing the widget on that site. Not committed. Question 5 below has to be answered first,
-because what is feasible here and what people assume is feasible are not the same.
 
 ### Phase 7, calendar sync
 
@@ -376,20 +382,20 @@ and kept working, so they wait until there is a reason.
 |---|---|---|
 | Two-factor auth, authenticator apps, recovery codes | Template default, not asked for | Phase 8, or sooner on request |
 | Passkeys / WebAuthn | Needs the Identity v3 schema, so it is a migration | After phase 8 |
-| External login providers | Belongs with the sign-up flow | Phase 5 |
+| External login providers | Belongs with the sign-up flow | Phase 6 |
 | Personal data download and delete pages | Belongs with the rest of GDPR | Phase 8 |
 | `CalendarConnection` table, external event ids | Phase 7 work sitting in the phase 2 schema | Phase 7 |
 | Group bookings (`Capacity`, `SeatIndex`) | A second concept in the overlap constraint, for a case no customer has | When a customer runs classes |
 | Staff-to-service matrix, rooms and equipment as resources | A single-location salon needs neither | When a tenant has either |
 | Billing plan on the tenant | No billing yet | Phase 8 |
 | Service prices and currency | This takes reservations; money is not part of it | Only if a customer needs it |
-| Blazor dashboard project | Phase 5 work. `dotnet new blazor` regenerates the shell | Phase 5 |
+| Blazor dashboard project | Phase 6 work. `dotnet new blazor` regenerates the shell | Phase 6 |
 
 ## Open questions
 
 These need an answer before the phase that depends on them.
 
-1. Reschedule, phase 5. Does moving a booking keep its id and manage token, or cancel and
+1. Reschedule, phase 6. Does moving a booking keep its id and manage token, or cancel and
    recreate? This decides what the customer's emailed link resolves to afterwards. Phase 3
    ships cancel only and phase 4 did not revisit it, so the question is still open.
 2. Widget versioning, phase 8. Is `w.js` evergreen, so fixes are instant but a bad release
@@ -400,25 +406,28 @@ These need an answer before the phase that depends on them.
    Calendar, do we follow it or put it back?
 4. Data residency, phase 8. EU-only hosting is likely needed. Worth settling before picking
    a region and a mail provider.
-5. Preview mode, phase 6. How faithful does "show me the widget on my own site" have to be
-   before it is worth building, and which of the two ways that work is it done?
+5. How preview is built, phase 5. The feature is committed; the mechanism is not.
 
-   Framing the target site is not one of them and never will be. Most sites send
+   Framing the target site is not a candidate and never will be. Most sites send
    `X-Frame-Options` or a `frame-ancestors` policy, and even where framing is allowed the
-   same origin policy stops a parent page reaching into the frame to inject anything. The
-   two that do work are fetching the page server-side and rehosting it from our own origin
-   with the script tag added, or screenshotting it headlessly and running the real widget
-   over the image. The first is faithful right up until it is not, and it fails worst on
-   the sites most worth previewing, the ones rendered client-side. The second cannot be
-   scrolled or clicked behind the widget, but it does not break.
+   same origin policy stops a parent page reaching into the frame to inject anything. It is
+   the first thing anyone proposes, so it is written down here as closed rather than left
+   to be rediscovered.
 
-   Either way the preview runs on the dashboard's origin, which a salon's key does not
-   list, so `WidgetKeyFilter` refuses the call. That needs its own answer: the dashboard
-   origin added to every key, or a short-lived preview-scoped key.
+   The two that work: fetch the page server-side and rehost it from our own origin with the
+   script tag added, or screenshot it headlessly and run the real widget over the image.
+   Rehosting is faithful right up until it is not, and it fails worst on the sites most
+   worth previewing, the ones rendered client-side, where it returns a blank page. The
+   screenshot cannot be scrolled or clicked behind the widget, but it does not break, and
+   phase 4 already brought in the headless browser that takes it.
 
-   Either way it also means fetching a URL a user typed, from our server, which is a server
-   side request forgery hole unless private address ranges and redirects into them are
-   blocked. Worth saying out loud before anybody writes the fetch.
+   Two things land on whichever is chosen. The preview runs on our origin, which no salon's
+   key lists, so `WidgetKeyFilter` refuses the call: either the preview origin goes on every
+   key, which weakens a check built on purpose, or preview gets a short-lived key of its own.
+   And it fetches a URL a stranger typed, from our server, which is a server side request
+   forgery hole unless the resolved address is checked against private ranges on the first
+   request and again after every redirect. Worth saying out loud before anybody writes the
+   fetch.
 
 ## Running it
 
