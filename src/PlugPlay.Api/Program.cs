@@ -68,11 +68,24 @@ if (args.Contains("--seed", StringComparer.Ordinal))
         return 1;
     }
 
-    var seededKey = await DevelopmentSeeder.RunAsync(
+    var seeded = await DevelopmentSeeder.RunAsync(
         app.Services,
         fresh: args.Contains("--fresh", StringComparer.Ordinal));
 
-    Console.WriteLine($"Seeded '{DevelopmentSeeder.Slug}'. Publishable key: {seededKey}");
+    Console.WriteLine($"Seeded '{DevelopmentSeeder.Slug}'. Publishable key: {seeded.Key}");
+
+    // Printed in a fixed shape because the end-to-end tests read both of these off stdout
+    // rather than reaching into the database for them.
+    if (seeded.ClosedDate is { } closed)
+    {
+        Console.WriteLine($"Closed date: {closed:yyyy-MM-dd}");
+    }
+
+    if (seeded.ShortenedDate is { } shortened)
+    {
+        Console.WriteLine($"Shortened date: {shortened:yyyy-MM-dd}");
+    }
+
     Console.WriteLine("Pass --fresh to delete the salon and seed it again.");
     return 0;
 }

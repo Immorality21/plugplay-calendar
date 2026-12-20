@@ -301,11 +301,26 @@ Two prerequisites the API needed first, both found by asking what the widget wou
 `demo/index.html` is a harness: a blank page with a script tag, for developing against. It
 is not the salon site in phase 5 and should not stand in for it.
 
-**Still open in this phase.** The widget has no automated tests. The whole flow was driven
-once in a browser against the live stack, which is real evidence but is not repeatable; a
-Playwright run over service, day, time, details and confirmation is the honest version.
-The seeder also creates no `TimeOff`, so nothing exercises that table and a seeded
-Christmas Day shows as an ordinary working Friday.
+**Closed since.** Both of the things this phase left open are done.
+
+`tests/PlugPlay.Widget.E2E` drives the widget in Chromium against the real API and a real
+database: service, day, time, details, confirmation, and then the manage link, because the
+confirmation screen saying a booking exists is not the same as one existing. Five specs,
+and the suite brings up its own stack rather than expecting a developer to have followed
+the quickstart first. Fixtures were considered and rejected: intercepting the three
+endpoints would prove the element's state machine works, which it could do while the API
+answers something else entirely.
+
+The seeder now creates time off, in both shapes the availability query branches on: the
+whole salon shut for a day, and each chair out for one afternoon. Both dates are relative
+to the day the seed runs, since the widget only shows seven days from today and a fixed
+Christmas would be invisible for eleven months of the year.
+
+One thing surfaced in the doing. A single chair being away changes no answer the public
+endpoint gives, because any resource can perform any service and the other chair covers
+those hours. So the per-resource rows are seeded on the same afternoon as each other, or
+they would exercise the branch and leave nothing to see. A service only one person performs
+would be the real fix, and there is no way to express that yet.
 
 ### Phase 5, dashboard, onboarding and the demo site
 

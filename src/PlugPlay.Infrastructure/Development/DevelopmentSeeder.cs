@@ -23,7 +23,20 @@ public static class DevelopmentSeeder
 {
     public const string Slug = "salon-maria";
 
-    public static async Task<string> RunAsync(IServiceProvider services, bool fresh, CancellationToken ct = default)
+    public const string TimeZoneId = "Europe/Amsterdam";
+
+    /// <summary>What a run left behind, for a person to read or a test to drive from.</summary>
+    /// <remarks>
+    /// The dates are returned rather than written down somewhere, because they move: both
+    /// are computed from the day the seed ran. A test that needs a day with no times, or one
+    /// with no afternoon, has to be told which day that is instead of hard-coding a date that
+    /// stops being true tomorrow.
+    /// </remarks>
+    public sealed record SeedResult(string Key, DateOnly? ClosedDate, DateOnly? ShortenedDate);
+
+    private static readonly TimeZoneInfo Zone = TimeZoneInfo.FindSystemTimeZoneById(TimeZoneId);
+
+    public static async Task<SeedResult> RunAsync(IServiceProvider services, bool fresh, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(services);
 
@@ -50,9 +63,35 @@ public static class DevelopmentSeeder
                     .Select(k => k.Key)
                     .FirstAsync(ct);
 
-                return key;
+                // Read the closure back rather than recomputing it. This salon was seeded on
+                // some earlier day, so today's arithmetic would name a different date than
+                // the one sitting in the table.
+                var closure = await db.Set<TimeOff>()
+                    .IgnoreQueryFilters()
+                    .Where(t => t.TenantId == existing.Id && t.ResourceId == null)
+                    .OrderBy(t => t.StartUtc)
+                    .Select(t => (DateTimeOffset?)t.StartUtc)
+                    .FirstOrDefaultAsync(ct);
+
+                var shortening = await db.Set<TimeOff>()
+                    .IgnoreQueryFilters()
+                    .Where(t => t.TenantId == existing.Id && t.ResourceId != null)
+                    .OrderBy(t => t.StartUtc)
+                    .Select(t => (DateTimeOffset?)t.StartUtc)
+                    .FirstOrDefaultAsync(ct);
+
+                return new SeedResult(
+                    key,
+                    closure is null ? null : Zone.ToLocalDate(closure.Value),
+                    shortening is null ? null : Zone.ToLocalDate(shortening.Value));
             }
 
+            // One statement removes the tenant and everything belonging to it: every
+            // tenant-scoped table has a cascading foreign key to Tenants, so the database
+            // does the rest. The cascade reaches Bookings even though Bookings keeps a
+            // Restrict rule on its staff member, because by the time that rule is checked
+            // the booking rows are already gone. Postgres allows the two paths; SQL Server
+            // would refuse to create them.
             await db.Set<Tenant>().IgnoreQueryFilters()
                 .Where(t => t.Id == existing.Id)
                 .ExecuteDeleteAsync(ct);
@@ -61,13 +100,13 @@ public static class DevelopmentSeeder
         return await CreateAsync(db, ct);
     }
 
-    private static async Task<string> CreateAsync(AppDbContext db, CancellationToken ct)
+    private static async Task<SeedResult> CreateAsync(AppDbContext db, CancellationToken ct)
     {
         var tenant = new Tenant
         {
             Name = "Salon Maria",
             Slug = Slug,
-            TimeZoneId = "Europe/Amsterdam",
+            TimeZoneId = TimeZoneId,
             ContactEmail = "hallo@salon-maria.test",
         };
         db.Add(tenant);
@@ -127,6 +166,46 @@ public static class DevelopmentSeeder
             db.Add(Hours(tenant.Id, staff.Id, DayOfWeek.Saturday, new TimeOnly(9, 0), new TimeOnly(16, 0)));
         }
 
+        // Opening hours say "every Friday". Time off is what says "except this one", and
+        // the table was seeded empty until now, so nothing a developer could see on screen
+        // had ever been through that branch of the availability query.
+        //
+        // Both dates are relative to the day this runs. A fixed date would read better in a
+        // demo, but the widget shows seven days from today, so a seeded Christmas would be
+        // invisible for eleven months of the year and useless to a test for all twelve.
+        var closed = NextOpenDay(Zone.ToLocalDate(DateTimeOffset.UtcNow).AddDays(2));
+        var shortened = NextOpenDay(closed.AddDays(1));
+
+        // A null resource closes the salon, not one chair. This is the row that makes a day
+        // in the week strip offer nothing at all.
+        db.Add(new TimeOff
+        {
+            TenantId = tenant.Id,
+            StartUtc = Zone.ToInstant(closed, TimeOnly.MinValue),
+            EndUtc = Zone.ToInstant(closed.AddDays(1), TimeOnly.MinValue),
+            Reason = "Public holiday",
+        });
+
+        // The other branch of the same query, one row per resource, and a hole in the middle
+        // of a day rather than the whole of one: that afternoon offers nothing, the morning
+        // is unchanged.
+        //
+        // Both are out on the same afternoon on purpose. A service here can be performed by
+        // anyone, so one chair being away changes no answer the public endpoint gives while
+        // the other chair still covers those hours. Staggering the two would exercise the
+        // branch and leave nothing to see, which is the state this seed was already in.
+        foreach (var (staff, reason) in new[] { (maria, "Dentist"), (joran, "Course" ) })
+        {
+            db.Add(new TimeOff
+            {
+                TenantId = tenant.Id,
+                ResourceId = staff.Id,
+                StartUtc = Zone.ToInstant(shortened, new TimeOnly(13, 30)),
+                EndUtc = Zone.ToInstant(shortened, new TimeOnly(17, 30)),
+                Reason = reason,
+            });
+        }
+
         var key = new WidgetKey
         {
             TenantId = tenant.Id,
@@ -144,17 +223,26 @@ public static class DevelopmentSeeder
 
         await db.SaveChangesAsync(ct);
 
-        return key.Key;
+        return new SeedResult(key.Key, closed, shortened);
     }
 
-    /// <summary>Removes a tenant and everything belonging to it.</summary>
+    /// <summary>The first day from <paramref name="from"/> that the salon opens at all.</summary>
     /// <remarks>
-    /// One statement: every tenant-scoped table now has a cascading foreign key to
-    /// Tenants, so the database does the rest. The cascade reaches Bookings even though
-    /// Bookings keeps a Restrict rule on its staff member, because by the time that rule
-    /// is checked the booking rows are already gone. Postgres allows the two paths;
-    /// SQL Server would refuse to create them.
+    /// Sunday is the only day with no opening hours, so a closure landing on one would prove
+    /// nothing: that day already shows no times.
     /// </remarks>
+    private static DateOnly NextOpenDay(DateOnly from)
+    {
+        var day = from;
+
+        while (day.DayOfWeek == DayOfWeek.Sunday)
+        {
+            day = day.AddDays(1);
+        }
+
+        return day;
+    }
+
     private static OpeningHours Hours(Guid tenantId, Guid resourceId, DayOfWeek day, TimeOnly from, TimeOnly to) =>
         new()
         {

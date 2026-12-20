@@ -1,0 +1,6 @@
+node_modules/
+playwright-report/
+test-results/
+
+# Written by global setup: the publishable key and the dates the seeder chose.
+seed.json
