@@ -84,6 +84,8 @@ public sealed class SiteCapture(ILogger<SiteCapture> log) : IAsyncDisposable
             }
         });
 
+        var loaded = false;
+
         try
         {
             // DOMContentLoaded rather than NetworkIdle: an analytics beacon or a chat
@@ -94,6 +96,8 @@ public sealed class SiteCapture(ILogger<SiteCapture> log) : IAsyncDisposable
                 WaitUntil = WaitUntilState.DOMContentLoaded,
                 Timeout = 15_000,
             });
+
+            loaded = true;
 
             await page.WaitForTimeoutAsync(1_500);
 
@@ -111,18 +115,33 @@ public sealed class SiteCapture(ILogger<SiteCapture> log) : IAsyncDisposable
             // FullPage as well as Clip. A clip region taller than the window is silently
             // cut back to the window without it, which looks like a working capture of a
             // site that happens to be exactly one screen tall.
+            //
+            // Stitching a tall page together takes far longer than loading it did, so this
+            // gets its own generous timeout rather than the default. Animations are frozen
+            // for the same reason: Playwright waits on them otherwise, and a hero section
+            // that loops forever never settles.
             var png = await page.ScreenshotAsync(new PageScreenshotOptions
             {
                 Type = ScreenshotType.Png,
                 FullPage = true,
                 Clip = new Clip { X = 0, Y = 0, Width = ViewportWidth, Height = clipped },
+                Animations = ScreenshotAnimations.Disabled,
+                Caret = ScreenshotCaret.Hide,
+                Timeout = 45_000,
             });
 
             return new CaptureResult(png, clipped, null);
         }
         catch (TimeoutException)
         {
-            return CaptureResult.Failed("That page took too long to load. Try another one.");
+            // Reached from either the navigation or the screenshot. Worth distinguishing,
+            // because "it would not load" sends somebody looking at the wrong thing when
+            // the page loaded in a second and it was the capture that ran long.
+            var problem = loaded
+                ? "That page loaded but was too slow to capture. Very long pages sometimes are."
+                : "That page took too long to load. Try another one.";
+
+            return CaptureResult.Failed(problem);
         }
         catch (PlaywrightException e)
         {
