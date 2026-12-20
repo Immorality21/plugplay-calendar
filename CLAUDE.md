@@ -43,7 +43,7 @@ dotnet tool restore                                      # the EF CLI, pinned in
 dotnet dotnet-ef database update --project src/PlugPlay.Infrastructure
 dotnet run --project src/PlugPlay.Api -- --seed          # one salon, prints its key
 dotnet run --project src/PlugPlay.Api --urls http://localhost:5080
-npm --prefix src/PlugPlay.Widget install
+npm --prefix src/PlugPlay.Widget ci
 npm --prefix src/PlugPlay.Widget run dev                 # harness on :5173
 ```
 
@@ -64,6 +64,11 @@ It needs the seeded publishable key in
 That file is watched, so a reseed means editing it and refreshing, not restarting. Without
 it both pages still render and the widget on them does not, and the log says so.
 
+`ci` rather than `install`: npm's `--prefix` sets where `node_modules` goes but not
+where the manifest is read from, so `install` run from the repository root looks for a
+`package.json` beside it and fails. `ci` honours the prefix, and on a fresh clone it is
+the right command anyway.
+
 Then open `http://localhost:5173/demo/?key=<the key the seeder printed>`. Add
 `&mode=modal` or `&theme=1` to exercise the other paths.
 
@@ -75,7 +80,7 @@ between preview and the cloud metadata endpoint.
 ## The end-to-end suite
 
 ```bash
-npm --prefix tests/PlugPlay.Widget.E2E install
+npm --prefix tests/PlugPlay.Widget.E2E ci
 npm --prefix tests/PlugPlay.Widget.E2E run browsers                  # once
 npm --prefix tests/PlugPlay.Widget.E2E test
 ```

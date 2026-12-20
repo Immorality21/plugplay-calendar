@@ -93,7 +93,7 @@ Then run the API and the widget together:
 
 ```bash
 dotnet run --project src/PlugPlay.Api --urls http://localhost:5080
-npm --prefix src/PlugPlay.Widget install
+npm --prefix src/PlugPlay.Widget ci
 npm --prefix src/PlugPlay.Widget run dev                 # harness on :5173
 ```
 

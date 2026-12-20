@@ -471,7 +471,7 @@ docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d --build
 Widget:
 
 ```bash
-npm --prefix src/PlugPlay.Widget install
+npm --prefix src/PlugPlay.Widget ci
 npm --prefix src/PlugPlay.Widget run dev                 # harness on :5173
 ```
 
