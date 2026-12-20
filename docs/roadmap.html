@@ -310,7 +310,7 @@
 <div class="page">
   <header>
     <h1>Build schedule</h1>
-    <p class="standfirst">Seven phases. A booking taken from a plain HTML page is the first thing that counts as working.</p>
+    <p class="standfirst">Eight phases. A booking taken from a plain HTML page was the first thing that counted as working, and it does.</p>
   </header>
 
   <div class="schedule">
@@ -338,33 +338,41 @@
       <p>Four endpoints, 37 tests green</p>
     </article>
 
-    <div class="nowrow">
-      <span class="nowlabel">building</span>
-    </div>
-
     <div class="num">04</div>
     <div class="rail"></div>
-    <article class="phase is-now">
+    <article class="phase is-done">
+      <span class="tick" aria-hidden="true">&#10003;</span>
       <h2>Widget</h2>
-      <p>One script tag, under 20&nbsp;KB</p>
+      <p>One script tag, 18&nbsp;KB, driven in a browser</p>
       <span class="flag">working demo</span>
     </article>
 
+    <div class="nowrow">
+      <span class="nowlabel">next</span>
+    </div>
+
     <div class="num">05</div>
     <div class="rail"></div>
-    <article class="phase is-later">
-      <h2>Dashboard &amp; demo site</h2>
-      <p>Sign-up, hours, a real salon page</p>
+    <article class="phase is-now">
+      <h2>Dashboard</h2>
+      <p>Sign-up, guided setup, calendar, email</p>
     </article>
 
     <div class="num">06</div>
+    <div class="rail"></div>
+    <article class="phase is-later">
+      <h2>Demo site</h2>
+      <p>A real salon page, widget installed as a customer would</p>
+    </article>
+
+    <div class="num">07</div>
     <div class="rail"></div>
     <article class="phase is-later">
       <h2>Calendar sync</h2>
       <p>Google, Microsoft, ICS</p>
     </article>
 
-    <div class="num">07</div>
+    <div class="num">08</div>
     <div class="rail"></div>
     <article class="phase is-later">
       <h2>Production</h2>
@@ -375,11 +383,11 @@
   <section class="later">
     <h2>Parked, with a phase to return at</h2>
     <ul class="chips">
-      <li>Two-factor auth <span>07</span></li>
-      <li>Passkeys <span>07+</span></li>
+      <li>Two-factor auth <span>08</span></li>
+      <li>Passkeys <span>08+</span></li>
       <li>Social sign-in <span>05</span></li>
-      <li>GDPR export <span>07</span></li>
-      <li>Reschedule <span>04</span></li>
+      <li>GDPR export <span>08</span></li>
+      <li>Reschedule <span>05</span></li>
       <li>Group bookings <span>on demand</span></li>
       <li>Rooms &amp; equipment <span>on demand</span></li>
       <li>Staff&ndash;service matrix <span>on demand</span></li>
