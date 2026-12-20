@@ -82,16 +82,12 @@ Docker, and Node 22 or later for the widget.
 
 ```bash
 docker compose up -d                                     # Postgres :5432, Mailpit :8025
-dotnet restore PlugPlay.slnx
+dotnet restore
 dotnet tool restore                                      # the EF CLI, pinned in .config
 dotnet dotnet-ef database update --project src/PlugPlay.Infrastructure
 dotnet run --project src/PlugPlay.Api -- --seed          # one salon, prints its key
-dotnet test PlugPlay.slnx
+dotnet test
 ```
-
-Name the solution on `dotnet` commands that take one. `docker-compose.dcproj` sits beside
-`PlugPlay.slnx` so Visual Studio can offer Compose as a startup project, and with two
-buildable things in the folder a bare `dotnet build` does not know which you meant.
 
 Then run the API and the widget together:
 

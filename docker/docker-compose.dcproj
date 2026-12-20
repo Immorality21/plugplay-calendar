@@ -10,10 +10,11 @@
     <DockerServiceName>demo</DockerServiceName>
   </PropertyGroup>
   <ItemGroup>
-    <!-- Both files, in this order. The second adds the API, the seeder and the demo site
-         on top of Postgres and Mailpit. -->
-    <None Include="docker-compose.yml" />
-    <None Include="docker-compose.demo.yml" />
-    <None Include=".dockerignore" />
+    <!-- Both files, in this order: the second adds the API, the seeder and the demo site
+         on top of Postgres and Mailpit. They stay in the repository root so that a plain
+         "docker compose up -d" there still starts the two dependencies. -->
+    <None Include="..\docker-compose.yml" />
+    <None Include="..\docker-compose.demo.yml" />
+    <None Include="..\.dockerignore" />
   </ItemGroup>
 </Project>

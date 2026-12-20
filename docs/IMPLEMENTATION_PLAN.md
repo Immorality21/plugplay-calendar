@@ -458,7 +458,7 @@ docker compose up -d                                     # Postgres :5432, Mailp
 dotnet tool restore                                      # the EF CLI, pinned in .config
 dotnet dotnet-ef database update --project src/PlugPlay.Infrastructure
 dotnet run --project src/PlugPlay.Api -- --seed          # one salon, prints its key
-dotnet test PlugPlay.slnx
+dotnet test
 dotnet run --project src/PlugPlay.Api --urls http://localhost:5080
 ```
 

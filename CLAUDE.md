@@ -17,6 +17,14 @@ docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d --build
 Or press F5 in Visual Studio with `docker-compose` set as the startup project, which runs
 the same two files.
 
+That project lives at `docker/docker-compose.dcproj`, one folder down rather than beside
+the compose files where Visual Studio would put it. Its SDK ships inside Visual Studio and
+is not on NuGet, so on a machine without Visual Studio nothing can evaluate the file. In
+the repository root that breaks `dotnet dotnet-ef`, which scans the working directory and
+refuses when it finds a project it cannot read; one folder down, the `dotnet` CLI skips it
+and every command works on a clean clone with no Visual Studio anywhere. Verified that
+way, not assumed.
+
 The second file is what keeps this separate from the development loop: plain
 `docker compose up -d` still starts only Postgres and Mailpit. An overlay rather than a
 profile inside one file, because Visual Studio's tooling is handed a list of compose files
@@ -59,8 +67,8 @@ it both pages still render and the widget on them does not, and the log says so.
 Then open `http://localhost:5173/demo/?key=<the key the seeder printed>`. Add
 `&mode=modal` or `&theme=1` to exercise the other paths.
 
-`dotnet test PlugPlay.slnx` needs a running Docker daemon: the integration tests start
-their own Postgres through Testcontainers and apply the real migrations. `PlugPlay.DemoSite.Tests` is
+`dotnet test` needs a running Docker daemon: the integration tests start their own
+Postgres through Testcontainers and apply the real migrations. `PlugPlay.DemoSite.Tests` is
 the exception and needs nothing: it is 55 cases over the address checking that stands
 between preview and the cloud metadata endpoint.
 
@@ -145,10 +153,8 @@ the week strip runs in UTC on plain date strings.
 
 ## Before committing
 
-`dotnet build PlugPlay.slnx` and `dotnet test PlugPlay.slnx` from the root, and
-`npm --prefix src/PlugPlay.Widget run build` if the widget changed. Name the solution:
-`docker-compose.dcproj` is in that folder too, and a bare `dotnet build` then refuses as
-ambiguous rather than picking one. After any model
+`dotnet build` and `dotnet test` from the root, and
+`npm --prefix src/PlugPlay.Widget run build` if the widget changed. After any model
 change, `dotnet dotnet-ef migrations has-pending-model-changes` should report none.
 
 Run the end-to-end suite too if the widget, the public endpoints or the seeder changed. It
