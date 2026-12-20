@@ -3,6 +3,10 @@
 Ten minutes, in containers, from nothing. What to look at, in what order, and what is
 deliberately not there yet.
 
+Docker is the only prerequisite. The ports used are 5080, 5090, 5432, 8025 and 1025; if
+something of yours already holds one, stop it first or the stack will not start. Preview
+needs outbound internet, since it visits real websites.
+
 ## Start it
 
 ```bash
@@ -92,14 +96,31 @@ the check passes for both.
 
 Put in a real public URL. Your own site, your employer's, anything.
 
-It takes a few seconds: a headless browser really visits the page, and then you get the
-real widget running over a picture of it.
+A few seconds later you get the real widget running over a picture of that page, already
+wearing that page's colours.
+
+**The theme is read, not guessed from the image.** The browser that takes the screenshot
+is standing on the live page, so while it is there it reads the real computed styles:
+what colour the site paints its buttons, how round they are, what it sets as its body
+font. Reading the rendered page rather than parsing its CSS is the whole trick, because by
+then the stylesheets are fetched, the custom properties resolved and any client-side
+rendering finished.
+
+The accent is the one real guess. Nothing in markup says "this is our brand colour", so it
+counts the backgrounds of things that look like buttons, throws away the greys and
+near-whites every page is full of, and takes the most popular survivor. It reads GitHub as
+`#08872b` and a Haarlem barber as `#1032cf`, which are both right, and it will sometimes
+be wrong, which is why the controls underneath let you change any of it and why the CSS it
+produces is shown rather than hidden.
 
 Things to try:
 
-- **A client-rendered site.** It works, because the screenshot was taken by a browser
-  that ran the JavaScript. The alternative approach, fetching the HTML and re-serving it
-  from our origin, returns a blank page for these.
+- **A client-rendered site.** It works, because the screenshot was taken by a browser that
+  ran the JavaScript. Fetching the HTML and re-serving it from our origin, which is the
+  other way to build this, returns a blank page for these.
+- **Make it yours.** Change the accent, corners, typeface or surface and watch the widget
+  follow. The controls sit above the picture because the widget sits at the top of it.
+  "Use the plain look" goes back to how the widget ships.
 - **Left, Centre, Right.** The widget is live, not part of the image. Click through the
   booking flow on top of someone else's homepage.
 - **`http://169.254.169.254/`.** Refused, in plain words. So are `localhost`, `10.x`,
@@ -112,7 +133,9 @@ Things to try:
 
 What preview cannot do: scroll, or be clicked behind the widget. It is a picture. The page
 says so rather than letting you find out. It also shows the demo salon's services rather
-than yours, because you do not have an account yet; accounts are phase 6.
+than yours, because you do not have an account yet; accounts are phase 6. Capture is
+limited to ten a minute per address, which is the other thing you will notice if you try
+to break it.
 
 ## 5. Where the data is
 
