@@ -68,3 +68,9 @@ dist/
 *.suo
 *.userosscache
 *.sln.docstates
+
+# Written per machine: the publishable key the seeder last printed.
+appsettings.Local.json
+
+# Copied in from the widget build by the DemoSite project, not authored here.
+src/PlugPlay.DemoSite/wwwroot/w.js

@@ -3,9 +3,11 @@
     <Project Path="src/PlugPlay.Domain/PlugPlay.Domain.csproj" />
     <Project Path="src/PlugPlay.Infrastructure/PlugPlay.Infrastructure.csproj" />
     <Project Path="src/PlugPlay.Api/PlugPlay.Api.csproj" />
+    <Project Path="src/PlugPlay.DemoSite/PlugPlay.DemoSite.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/PlugPlay.Domain.Tests/PlugPlay.Domain.Tests.csproj" />
     <Project Path="tests/PlugPlay.Api.Tests/PlugPlay.Api.Tests.csproj" />
+    <Project Path="tests/PlugPlay.DemoSite.Tests/PlugPlay.DemoSite.Tests.csproj" />
   </Folder>
 </Solution>

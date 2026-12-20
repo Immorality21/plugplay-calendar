@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Preview the widget on any site — PlugPlay</title>
+    <meta name="robots" content="noindex" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400&display=swap"
+    />
+    <link rel="stylesheet" href="/preview.css" />
+  </head>
+  <body>
+    <!--
+      Preview: point it at a public URL, get a picture of that page with the real widget
+      running on top of it.
+
+      The picture is the honest part of this. Rehosting the fetched page would be
+      interactive, and would also mean maintaining a small browser: a client-rendered site
+      comes back blank, the site's own API calls fail CORS from this origin, and its
+      content security policy refuses our script. A screenshot was taken by a browser that
+      really visited the page, so it looks right whatever the page is built with. What it
+      cannot do is scroll or be clicked behind the widget, which is said on the page rather
+      than left for someone to discover.
+    -->
+    <header>
+      <p class="wordmark">PlugPlay</p>
+      <h1>See the widget on your own site</h1>
+      <p class="lede">
+        Paste a page address. We take a picture of it and run the real booking widget on
+        top, with demo services behind it. Nothing is installed and nothing is changed on
+        your site.
+      </p>
+    </header>
+
+    <main>
+      <form id="form" autocomplete="off">
+        <label class="field">
+          <span>Page address</span>
+          <input
+            id="url"
+            name="url"
+            type="url"
+            inputmode="url"
+            placeholder="https://your-salon.example"
+            required
+          />
+        </label>
+        <button type="submit" id="go">Preview</button>
+      </form>
+
+      <p class="hint">
+        Any public page. A site behind a login or on a private network cannot be reached
+        from here.
+      </p>
+
+      <p id="status" role="status" aria-live="polite" hidden></p>
+
+      <section id="stage" class="stage" hidden>
+        <div class="toolbar">
+          <span class="caption">Picture of the page. The widget on it is live.</span>
+          <div class="positions" role="group" aria-label="Widget position">
+            <button type="button" data-pos="left">Left</button>
+            <button type="button" data-pos="centre" aria-pressed="true">Centre</button>
+            <button type="button" data-pos="right">Right</button>
+          </div>
+        </div>
+
+        <div class="viewport">
+          <img id="shot" alt="" />
+
+          <!--
+            The widget mounts where its script tag sits, so the tag lives inside the
+            overlay. One literal tag, exactly as a salon would paste it, with no theme
+            variables set: this is what the widget looks like out of the box, which is the
+            question somebody previewing has.
+          -->
+          <div class="overlay" id="overlay">
+            <script
+              src="/w.js"
+              data-key="{{PLUGPLAY_KEY}}"
+              data-api="{{PLUGPLAY_API}}"
+            ></script>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>
+        There is also a <a href="/">full demo site</a> with the widget properly installed
+        and themed to match the page.
+      </p>
+    </footer>
+
+    <script>
+      const form = document.getElementById('form');
+      const input = document.getElementById('url');
+      const go = document.getElementById('go');
+      const status = document.getElementById('status');
+      const stage = document.getElementById('stage');
+      const shot = document.getElementById('shot');
+      const overlay = document.getElementById('overlay');
+
+      let objectUrl = null;
+
+      function say(message, kind) {
+        status.textContent = message;
+        status.className = kind ?? '';
+        status.hidden = !message;
+      }
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+
+        const url = input.value.trim();
+        if (!url) return;
+
+        go.disabled = true;
+        say('Loading that page and taking a picture. Up to twenty seconds.', 'working');
+
+        try {
+          const response = await fetch(`/preview/capture?url=${encodeURIComponent(url)}`);
+
+          if (!response.ok) {
+            // The endpoint answers ProblemDetails, and its wording is written for whoever
+            // typed the address, so it is shown rather than replaced.
+            let detail = 'That page could not be previewed.';
+            try {
+              const problem = await response.json();
+              if (problem?.detail) detail = problem.detail;
+            } catch {
+              /* A rate-limit response has no body. The default covers it. */
+            }
+
+            if (response.status === 429) {
+              detail = 'That is a lot of previews. Give it a minute.';
+            }
+
+            say(detail, 'bad');
+            return;
+          }
+
+          const blob = await response.blob();
+          if (objectUrl) URL.revokeObjectURL(objectUrl);
+          objectUrl = URL.createObjectURL(blob);
+
+          shot.src = objectUrl;
+          shot.alt = `Screenshot of ${url}`;
+          stage.hidden = false;
+          say('');
+          stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } catch {
+          say('Could not reach the preview service. Is it still running?', 'bad');
+        } finally {
+          go.disabled = false;
+        }
+      });
+
+      for (const button of document.querySelectorAll('.positions button')) {
+        button.addEventListener('click', () => {
+          for (const other of document.querySelectorAll('.positions button')) {
+            other.setAttribute('aria-pressed', String(other === button));
+          }
+          overlay.dataset.pos = button.dataset.pos;
+        });
+      }
+    </script>
+  </body>
+</html>

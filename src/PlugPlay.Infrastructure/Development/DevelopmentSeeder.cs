@@ -213,10 +213,15 @@ public static class DevelopmentSeeder
             AllowedOrigins =
             [
                 // Vite dev server and its preview build, plus a plain static server, so
-                // the demo page works however it is being served.
+                // the phase 4 harness works however it is being served.
                 "http://localhost:5173",
                 "http://localhost:4173",
                 "http://localhost:8080",
+
+                // The phase 5 demo site and the preview tool, which are one application.
+                // Without this the widget renders and its first call gets a 403, which
+                // looks like a broken widget rather than a missing origin.
+                "http://localhost:5090",
             ],
         };
         db.Add(key);
