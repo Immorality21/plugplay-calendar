@@ -18,12 +18,26 @@ Or press F5 in Visual Studio with `docker-compose` set as the startup project, w
 the same two files.
 
 That project lives at `docker/docker-compose.dcproj`, one folder down rather than beside
-the compose files where Visual Studio would put it. Its SDK ships inside Visual Studio and
-is not on NuGet, so on a machine without Visual Studio nothing can evaluate the file. In
-the repository root that breaks `dotnet dotnet-ef`, which scans the working directory and
-refuses when it finds a project it cannot read; one folder down, the `dotnet` CLI skips it
-and every command works on a clean clone with no Visual Studio anywhere. Verified that
-way, not assumed.
+the compose files where Visual Studio would put it. Its SDK ships inside Visual Studio,
+under `MSBuild\Sdks\Microsoft.Docker.Sdk`, and is not on NuGet, so nothing outside Visual
+Studio can evaluate the file. In the repository root that breaks `dotnet dotnet-ef`, which
+scans the working directory and refuses when it finds a project it cannot read; one folder
+down, the `dotnet` CLI skips it and every command works on a clean clone with no Visual
+Studio anywhere.
+
+Three things in that file are easy to get wrong, and all three were got wrong first:
+
+- The SDK is `Microsoft.Docker.Sdk` and is referenced without a version. A version sends
+  MSBuild to NuGet, which does not have it, and the project will not load.
+- `DockerComposeBaseFilePath` is a path with no extension. The tooling appends `.yml`
+  itself, so pointing it at `..\docker-compose.yml` looks for `docker-compose.yml.yml`.
+- Without `DockerComposeProjectName`, Visual Studio generates one per machine, and F5 and
+  `docker compose` from a terminal then run two separate sets of containers that fight
+  over the same ports.
+
+It builds: `MSBuild.exe docker\docker-compose.dcproj` from a Visual Studio install exits
+zero, with one warning that the one-shot `seed` service cannot be attached to, which is
+true and does not matter.
 
 The second file is what keeps this separate from the development loop: plain
 `docker compose up -d` still starts only Postgres and Mailpit. An overlay rather than a

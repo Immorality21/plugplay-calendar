@@ -1,5 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Project Sdk="Microsoft.VisualStudio.Docker.Compose.Sdk/1.0.0">
+<!--
+  Lets Visual Studio run the whole stack: set this as the startup project and press F5.
+
+  The SDK name and attributes match what Visual Studio's own container tooling generates,
+  which is where they were taken from rather than guessed. It is unversioned on purpose:
+  the SDK lives in the Visual Studio install, under MSBuild\Sdks\Microsoft.Docker.Sdk, and
+  is not a NuGet package. Pinning a version sends MSBuild to nuget.org, which does not have
+  it, and the project then fails to load.
+
+  Nothing outside Visual Studio can evaluate this file, which is also why it sits one
+  folder down from the repository root. In the root, "dotnet dotnet-ef" scans the working
+  directory, finds a project it cannot read and refuses, which broke the documented
+  quickstart on any machine without Visual Studio. Here the dotnet CLI ignores it and
+  restore, build, test and ef all work on a clean clone.
+-->
+<Project ToolsVersion="15.0" Sdk="Microsoft.Docker.Sdk">
   <PropertyGroup Label="Globals">
     <ProjectVersion>2.1</ProjectVersion>
     <DockerTargetOS>Linux</DockerTargetOS>
@@ -8,6 +23,14 @@
     <DockerLaunchAction>LaunchBrowser</DockerLaunchAction>
     <DockerServiceUrl>http://localhost:5090</DockerServiceUrl>
     <DockerServiceName>demo</DockerServiceName>
+    <!-- The compose files live in the repository root, not beside this project. Without
+         these the tooling looks for docker-compose.yml in this folder and fails. -->
+    <!-- A stable project name. Without it Visual Studio generates one per machine, so F5
+         and "docker compose" from a terminal manage two separate sets of containers that
+         then fight over the same ports. -->
+    <DockerComposeProjectName>plugplay</DockerComposeProjectName>
+    <DockerComposeBaseFilePath>..\docker-compose</DockerComposeBaseFilePath>
+    <AdditionalComposeFilePaths>..\docker-compose.demo.yml</AdditionalComposeFilePaths>
   </PropertyGroup>
   <ItemGroup>
     <!-- Both files, in this order: the second adds the API, the seeder and the demo site
@@ -15,6 +38,5 @@
          "docker compose up -d" there still starts the two dependencies. -->
     <None Include="..\docker-compose.yml" />
     <None Include="..\docker-compose.demo.yml" />
-    <None Include="..\.dockerignore" />
   </ItemGroup>
 </Project>
