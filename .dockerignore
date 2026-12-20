@@ -1,0 +1,23 @@
+# Build output must not reach an image. Beyond the wasted bytes, a project.assets.json
+# written on the host names that machine's NuGet folder, and a restore inside the container
+# then fails resolving packages against a path like C:\Users\...\.nuget.
+**/bin/
+**/obj/
+**/node_modules/
+**/dist/
+
+# Test output and reports.
+**/TestResults/
+**/playwright-report/
+**/test-results/
+
+# Per-machine, and in one case the publishable key of whatever was last seeded.
+**/appsettings.Local.json
+**/seed.json
+**/*.user
+
+.git/
+.github/
+.vs/
+.vscode/
+.idea/

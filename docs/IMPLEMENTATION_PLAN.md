@@ -170,7 +170,7 @@ on a codebase this young. The SDK is pinned in `global.json`, the EF tool in
 
 ## Schema
 
-Seven application tables, plus the seven standard ASP.NET Identity ones.
+Eight application tables, plus the seven standard ASP.NET Identity ones.
 
 | Table | Holds |
 |---|---|
@@ -181,6 +181,7 @@ Seven application tables, plus the seven standard ASP.NET Identity ones.
 | `OpeningHours` | Recurring weekly windows in local time. A split day is two rows, so lunch closures need no special case. |
 | `TimeOff` | One-off closures that override opening hours. |
 | `Bookings` | The appointment, plus the wider blocked window including buffers. |
+| `WidgetKeys` | Publishable keys and the origins each is allowed on. Public by design: the key ships in the page source of every site running the widget. |
 
 Buffers are copied onto the booking instead of being read from the service. Editing a service's
 buffer later must not retroactively invalidate appointments already in the diary.

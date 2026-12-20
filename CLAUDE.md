@@ -7,6 +7,20 @@ rules that are easy to break by accident.
 
 ## Running it
 
+Everything in containers, which is the quickest way to see it working and the thing to
+point someone else at:
+
+```bash
+docker compose --profile demo up -d --build   # API :5080, demo site :5090
+```
+
+The profile is what keeps that separate from the development loop: plain
+`docker compose up -d` still starts only Postgres and Mailpit. Compose seeds with a fixed
+publishable key so the API and the demo site can both be handed it without anyone reading
+it off the seeder output. [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md) is the tour.
+
+For the development loop:
+
 ```bash
 docker compose up -d                                     # Postgres :5432, Mailpit :8025
 dotnet tool restore                                      # the EF CLI, pinned in .config

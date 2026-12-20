@@ -36,9 +36,27 @@ public static class DevelopmentSeeder
 
     private static readonly TimeZoneInfo Zone = TimeZoneInfo.FindSystemTimeZoneById(TimeZoneId);
 
-    public static async Task<SeedResult> RunAsync(IServiceProvider services, bool fresh, CancellationToken ct = default)
+    /// <param name="key">
+    /// The publishable key to give the salon, or null to generate one. Supplying it is for
+    /// Compose, where the API and the demo site are started together and neither can read
+    /// what the other printed: both are handed the same key instead. Development only, and
+    /// the value is public by design, so this is not a secret being passed around.
+    /// </param>
+    public static async Task<SeedResult> RunAsync(
+        IServiceProvider services,
+        bool fresh,
+        string? key = null,
+        CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(services);
+
+        if (key is not null && !IsWellFormedTestKey(key))
+        {
+            throw new ArgumentException(
+                $"'{key}' is not a test publishable key. Expected {PublishableKey.TestPrefix} "
+                + "followed by 24 characters from the key alphabet.",
+                nameof(key));
+        }
 
         await using var scope = services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -57,7 +75,7 @@ public static class DevelopmentSeeder
             {
                 // Idempotent by default, so re-running after a code change is harmless and
                 // does not quietly produce a second salon.
-                var key = await db.Set<WidgetKey>()
+                var existingKey = await db.Set<WidgetKey>()
                     .IgnoreQueryFilters()
                     .Where(k => k.TenantId == existing.Id && k.RevokedAt == null)
                     .Select(k => k.Key)
@@ -81,7 +99,7 @@ public static class DevelopmentSeeder
                     .FirstOrDefaultAsync(ct);
 
                 return new SeedResult(
-                    key,
+                    existingKey,
                     closure is null ? null : Zone.ToLocalDate(closure.Value),
                     shortening is null ? null : Zone.ToLocalDate(shortening.Value));
             }
@@ -97,10 +115,10 @@ public static class DevelopmentSeeder
                 .ExecuteDeleteAsync(ct);
         }
 
-        return await CreateAsync(db, ct);
+        return await CreateAsync(db, key, ct);
     }
 
-    private static async Task<SeedResult> CreateAsync(AppDbContext db, CancellationToken ct)
+    private static async Task<SeedResult> CreateAsync(AppDbContext db, string? requestedKey, CancellationToken ct)
     {
         var tenant = new Tenant
         {
@@ -209,7 +227,7 @@ public static class DevelopmentSeeder
         var key = new WidgetKey
         {
             TenantId = tenant.Id,
-            Key = PublishableKey.Create(live: false),
+            Key = requestedKey ?? PublishableKey.Create(live: false),
             AllowedOrigins =
             [
                 // Vite dev server and its preview build, plus a plain static server, so
@@ -230,6 +248,17 @@ public static class DevelopmentSeeder
 
         return new SeedResult(key.Key, closed, shortened);
     }
+
+    /// <summary>Whether a supplied key could have come out of <see cref="PublishableKey"/>.</summary>
+    /// <remarks>
+    /// Not a security check: the key is public and this only runs in Development. It is
+    /// here so that a typo in a Compose file fails at seed time with a sentence about the
+    /// key, rather than later as a 401 from the widget that looks like something else.
+    /// </remarks>
+    private static bool IsWellFormedTestKey(string key) =>
+        key.StartsWith(PublishableKey.TestPrefix, StringComparison.Ordinal)
+        && key.Length == PublishableKey.TestPrefix.Length + 24
+        && key.AsSpan(PublishableKey.TestPrefix.Length).ToString().All(char.IsAsciiLetterOrDigit);
 
     /// <summary>The first day from <paramref name="from"/> that the salon opens at all.</summary>
     /// <remarks>

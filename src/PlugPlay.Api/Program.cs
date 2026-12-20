@@ -70,7 +70,10 @@ if (args.Contains("--seed", StringComparer.Ordinal))
 
     var seeded = await DevelopmentSeeder.RunAsync(
         app.Services,
-        fresh: args.Contains("--fresh", StringComparer.Ordinal));
+        fresh: args.Contains("--fresh", StringComparer.Ordinal),
+        // Compose sets this so that the demo site can be handed the same key without
+        // anyone reading it off this output first.
+        key: app.Configuration["PlugPlay:SeedKey"]);
 
     Console.WriteLine($"Seeded '{DevelopmentSeeder.Slug}'. Publishable key: {seeded.Key}");
 
