@@ -81,24 +81,31 @@
           <p class="sub">
             The widget cannot read the styling of the page behind it: that page is a
             picture. So the browser that took the screenshot read the page's real
-            computed styles while it was there, and what it found is offered below. These
-            are the custom properties a real installation sets, and they apply to the
-            widget above as you change them.
+            computed styles while it was there, and the widget above is already wearing
+            them. These are the custom properties a real installation sets; change any of
+            them and the widget follows.
           </p>
 
           <div class="suggestion" id="suggestion" hidden>
             <div class="swatches" id="swatches"></div>
             <div class="suggestion-text">
-              <strong>Read from your site</strong>
+              <strong>Themed from your site</strong>
               <span id="suggestion-detail"></span>
             </div>
-            <button type="button" id="apply" class="plain">Use these</button>
           </div>
 
           <div class="controls">
             <label class="control">
               <span>Accent</span>
-              <input type="color" id="accent" value="#1f2937" />
+              <!-- The native colour input is stretched over the whole pill and made
+                   invisible, so the swatch and the hex beside it are what you click. On
+                   its own it renders as a small unlabelled box that does not read as a
+                   control at all. -->
+              <span class="colour">
+                <span class="colour-chip" id="accent-chip"></span>
+                <span class="colour-hex" id="accent-hex">#1f2937</span>
+                <input type="color" id="accent" value="#1f2937" aria-label="Accent colour" />
+              </span>
             </label>
 
             <label class="control">
@@ -130,7 +137,11 @@
               </select>
             </label>
 
-            <button type="button" id="reset" class="plain">Reset</button>
+
+            <!-- In the controls rather than beside the suggestion, because a site can
+                 yield nothing readable, and then the suggestion never appears and
+                 there is no way back to the widget's own look. -->
+            <button type="button" id="reset" class="plain">Use the plain look</button>
           </div>
 
           <details class="snippet">
@@ -224,6 +235,11 @@
           suggested = readTheme(response.headers.get('X-Preview-Theme'));
           showSuggestion();
 
+          // Applied rather than offered. Someone who has just typed their own address is
+          // asking what the widget looks like on their site, and answering that with the
+          // default grey plus a button to press answers a question nobody asked.
+          adopt();
+
           const blob = await response.blob();
           if (objectUrl) URL.revokeObjectURL(objectUrl);
           objectUrl = URL.createObjectURL(blob);
@@ -254,7 +270,6 @@
       const suggestion = document.getElementById('suggestion');
       const swatches = document.getElementById('swatches');
       const suggestionDetail = document.getElementById('suggestion-detail');
-      const apply = document.getElementById('apply');
 
       let suggested = null;
 
@@ -307,7 +322,8 @@
         suggestion.hidden = false;
       }
 
-      apply.addEventListener('click', () => {
+      /** Puts a read theme into the controls and onto the widget. */
+      function adopt() {
         if (!suggested) return;
 
         if (suggested.accent) accent.value = suggested.accent;
@@ -337,7 +353,7 @@
         }
 
         theme(suggested);
-      });
+      }
 
       /* ---- Theming ------------------------------------------------------------------ */
 
@@ -424,7 +440,13 @@
           .join('\n');
 
         cssOut.textContent = `/* On any ancestor of the PlugPlay script tag */\n.booking {\n${lines}\n}`;
+
+        accentChip.style.background = accent.value;
+        accentHex.textContent = accent.value;
       }
+
+      const accentChip = document.getElementById('accent-chip');
+      const accentHex = document.getElementById('accent-hex');
 
       for (const control of [accent, radius, font, scheme]) {
         control.addEventListener('input', () => theme());
@@ -436,7 +458,6 @@
         font.value = DEFAULTS.font;
         scheme.value = DEFAULTS.scheme;
         theme();
-        showSuggestion();
       });
 
       copy.addEventListener('click', async () => {

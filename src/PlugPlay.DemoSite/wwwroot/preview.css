@@ -368,3 +368,53 @@ button.plain:hover {
 
 .suggestion-text strong { font-weight: 600; }
 .suggestion-text span { color: var(--ink-soft); font-family: var(--mono); font-size: 0.75rem; }
+
+/* A colour control that looks like one. The native input is a small unlabelled box in
+   every browser and reads as a mystery; this puts a swatch and the hex in a pill and
+   stretches the real input invisibly across it, so the whole thing is the hit area. */
+.colour {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 8px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.colour:hover { border-color: var(--ink-faint); }
+
+.colour:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.colour-chip {
+  inline-size: 1.4rem;
+  block-size: 1.4rem;
+  border-radius: 5px;
+  border: 1px solid rgb(0 0 0 / 15%);
+  flex: none;
+}
+
+.colour-hex {
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+  text-transform: lowercase;
+}
+
+/* Invisible, on top, and the real control. opacity rather than display or visibility,
+   which would take the colour picker with them. */
+.colour input[type='color'] {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 0;
+  border: none;
+  opacity: 0;
+  cursor: pointer;
+}
