@@ -40,9 +40,17 @@ function boot(): void {
 }
 
 function createWidget(config: WidgetConfig): BookingElement {
-  // Constructed directly rather than through createElement, which would return a plain
-  // HTMLElement as far as the compiler is concerned. Safe because define() has run.
-  const widget = new BookingElement();
+  // The registered constructor, which is not always the one in this bundle's scope.
+  //
+  // A page carrying two script tags evaluates this file twice, and each evaluation gets
+  // its own BookingElement class. Only the first one is the class customElements knows
+  // about, because the second execution finds the tag already defined and skips the
+  // define. Constructing the second, unregistered class throws "Illegal constructor", so
+  // the second widget on the page never appears. Asking the registry for the constructor
+  // is what makes two tags work, which main's own comment has claimed since phase 4.
+  const Registered = customElements.get(TAG) as (new () => BookingElement) | undefined;
+
+  const widget = new (Registered ?? BookingElement)();
   widget.configure(config);
   return widget;
 }
