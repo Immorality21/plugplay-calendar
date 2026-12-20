@@ -215,7 +215,7 @@ picture, because it is the one people look at first and the one nobody thinks to
 | 2 | Data model and availability engine | Done |
 | 3 | Booking API | Done |
 | 4 | Embeddable widget | Done |
-| 5 | The demo site, and preview | In progress |
+| 5 | The demo site, and preview | Done |
 | 6 | Dashboard and onboarding | Planned |
 | 7 | Google / Microsoft / ICS sync | Planned |
 | 8 | Billing, observability, CI/CD | Planned |
@@ -397,11 +397,18 @@ near-whites every page is full of, and takes the most popular of what is left. I
 GitHub as `#08872b` and a Haarlem barber as `#1032cf`, which are both right. It will
 sometimes be wrong, which is why it suggests rather than applies.
 
-**Still open in this phase.** Preview shows demo services rather than the visitor's own,
-which is the only thing it can do before accounts exist, and the page does not say so as
-plainly as it might. The capture is desktop width only. Long pages are cut at 4000px. A
-cookie banner on the target site is captured along with everything else, and there is no
-general way to dismiss one.
+**What it does not do.** None of these are unfinished work; they are where the approach
+stops.
+
+Preview shows the demo salon's services rather than the visitor's own, which is the only
+thing it can do before accounts exist. The capture is desktop width: a phone preview is a
+second capture at a second viewport and nobody has asked for one. Pages are cut at 4000px,
+which is about two screens past where the widget sits. A cookie banner on the target site
+is photographed along with everything else, and there is no general way to dismiss one.
+
+The theme read is a set of heuristics over a stranger's markup and will sometimes be
+wrong. That is why the controls sit next to it, and why the CSS it produces is shown
+rather than hidden: the output of a guess should be editable.
 
 ### Phase 6, dashboard and onboarding
 

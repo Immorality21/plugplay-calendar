@@ -23,7 +23,7 @@ decisions, the reasoning, and what is deliberately left out for now.
 | 2 | Data model, persistence, availability engine | Done |
 | 3 | Booking API | Done |
 | 4 | Embeddable widget | Done |
-| 5 | Demo site, and the widget previewed on any public page | In progress |
+| 5 | Demo site, and the widget previewed on any public page | Done |
 | 6 | Dashboard and onboarding | |
 | 7 | Google / Microsoft / ICS sync | |
 | 8 | Billing, observability, CI/CD | |
