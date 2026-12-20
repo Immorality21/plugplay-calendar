@@ -52,8 +52,11 @@ tests/
 Everything in containers, nothing else installed but Docker:
 
 ```bash
-docker compose --profile demo up -d --build
+docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d --build
 ```
+
+In Visual Studio: set `docker-compose` as the startup project and press F5, which runs
+the same two files and opens the salon site.
 
 That brings up Postgres and Mailpit, applies the migrations, seeds one salon, and starts
 the API on `http://localhost:5080` and the demo site on `http://localhost:5090`. First
@@ -66,8 +69,8 @@ build takes a few minutes, mostly pulling the browser image that preview needs.
 | `http://localhost:8025` | Mailpit, which catches mail nothing sends yet |
 
 [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md) is ten minutes through all of it, including
-what is deliberately missing. `docker compose --profile demo down -v` takes it all away
-again, database included.
+what is deliberately missing. The same command with `down -v` instead of `up -d --build`
+takes it all away again, database included.
 
 Plain `docker compose up -d` still starts only Postgres and Mailpit, which is what the
 development loop below expects.
@@ -79,12 +82,16 @@ Docker, and Node 22 or later for the widget.
 
 ```bash
 docker compose up -d                                     # Postgres :5432, Mailpit :8025
-dotnet restore
+dotnet restore PlugPlay.slnx
 dotnet tool restore                                      # the EF CLI, pinned in .config
 dotnet dotnet-ef database update --project src/PlugPlay.Infrastructure
 dotnet run --project src/PlugPlay.Api -- --seed          # one salon, prints its key
-dotnet test
+dotnet test PlugPlay.slnx
 ```
+
+Name the solution on `dotnet` commands that take one. `docker-compose.dcproj` sits beside
+`PlugPlay.slnx` so Visual Studio can offer Compose as a startup project, and with two
+buildable things in the folder a bare `dotnet build` does not know which you meant.
 
 Then run the API and the widget together:
 

@@ -6,15 +6,21 @@ deliberately not there yet.
 ## Start it
 
 ```bash
-docker compose --profile demo up -d --build
+docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d --build
 ```
+
+In Visual Studio, set `docker-compose` as the startup project and press F5 instead. It
+runs the same two files and opens the salon site.
 
 First run pulls a browser image for the preview tool and takes a few minutes. After that
 it is seconds. Check it came up:
 
 ```bash
-docker compose logs seed
+docker compose -f docker-compose.yml -f docker-compose.demo.yml logs seed
 ```
+
+Both `-f` flags every time: `seed` lives in the second file, and plain
+`docker compose logs seed` answers that it has no such service.
 
 Expect three lines: the publishable key, a closed date and a shortened date. Those two
 dates are computed from the day you ran it, and both matter later.
@@ -123,7 +129,7 @@ ones that nothing uses yet.
 ## Stop it
 
 ```bash
-docker compose --profile demo down -v
+docker compose -f docker-compose.yml -f docker-compose.demo.yml down -v
 ```
 
 `-v` drops the database too, so the next start seeds a fresh salon. Leave it off to keep

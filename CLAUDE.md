@@ -11,13 +11,21 @@ Everything in containers, which is the quickest way to see it working and the th
 point someone else at:
 
 ```bash
-docker compose --profile demo up -d --build   # API :5080, demo site :5090
+docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d --build
 ```
 
-The profile is what keeps that separate from the development loop: plain
-`docker compose up -d` still starts only Postgres and Mailpit. Compose seeds with a fixed
-publishable key so the API and the demo site can both be handed it without anyone reading
-it off the seeder output. [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md) is the tour.
+Or press F5 in Visual Studio with `docker-compose` set as the startup project, which runs
+the same two files.
+
+The second file is what keeps this separate from the development loop: plain
+`docker compose up -d` still starts only Postgres and Mailpit. An overlay rather than a
+profile inside one file, because Visual Studio's tooling is handed a list of compose files
+and starts what is in them, and a profile it did not pass through would mean F5 quietly
+bringing up the database and nothing else.
+
+Compose seeds with a fixed publishable key so the API and the demo site can both be handed
+it without anyone reading it off the seeder output.
+[`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md) is the tour.
 
 For the development loop:
 
@@ -51,8 +59,8 @@ it both pages still render and the widget on them does not, and the log says so.
 Then open `http://localhost:5173/demo/?key=<the key the seeder printed>`. Add
 `&mode=modal` or `&theme=1` to exercise the other paths.
 
-`dotnet test` needs a running Docker daemon: the integration tests start their own
-Postgres through Testcontainers and apply the real migrations. `PlugPlay.DemoSite.Tests` is
+`dotnet test PlugPlay.slnx` needs a running Docker daemon: the integration tests start
+their own Postgres through Testcontainers and apply the real migrations. `PlugPlay.DemoSite.Tests` is
 the exception and needs nothing: it is 55 cases over the address checking that stands
 between preview and the cloud metadata endpoint.
 
@@ -137,8 +145,10 @@ the week strip runs in UTC on plain date strings.
 
 ## Before committing
 
-`dotnet build` and `dotnet test` from the root, and
-`npm --prefix src/PlugPlay.Widget run build` if the widget changed. After any model
+`dotnet build PlugPlay.slnx` and `dotnet test PlugPlay.slnx` from the root, and
+`npm --prefix src/PlugPlay.Widget run build` if the widget changed. Name the solution:
+`docker-compose.dcproj` is in that folder too, and a bare `dotnet build` then refuses as
+ambiguous rather than picking one. After any model
 change, `dotnet dotnet-ef migrations has-pending-model-changes` should report none.
 
 Run the end-to-end suite too if the widget, the public endpoints or the seeder changed. It

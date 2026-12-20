@@ -458,8 +458,14 @@ docker compose up -d                                     # Postgres :5432, Mailp
 dotnet tool restore                                      # the EF CLI, pinned in .config
 dotnet dotnet-ef database update --project src/PlugPlay.Infrastructure
 dotnet run --project src/PlugPlay.Api -- --seed          # one salon, prints its key
-dotnet test
+dotnet test PlugPlay.slnx
 dotnet run --project src/PlugPlay.Api --urls http://localhost:5080
+```
+
+Or the whole thing in containers, which is what `docs/WALKTHROUGH.md` walks through:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d --build
 ```
 
 Widget:

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.VisualStudio.Docker.Compose.Sdk/1.0.0">
+  <PropertyGroup Label="Globals">
+    <ProjectVersion>2.1</ProjectVersion>
+    <DockerTargetOS>Linux</DockerTargetOS>
+    <ProjectGuid>bc4e1852-51d9-44f9-ad73-5fce5a332a8a</ProjectGuid>
+    <!-- F5 opens the salon site, which is the thing worth looking at first. -->
+    <DockerLaunchAction>LaunchBrowser</DockerLaunchAction>
+    <DockerServiceUrl>http://localhost:5090</DockerServiceUrl>
+    <DockerServiceName>demo</DockerServiceName>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Both files, in this order. The second adds the API, the seeder and the demo site
+         on top of Postgres and Mailpit. -->
+    <None Include="docker-compose.yml" />
+    <None Include="docker-compose.demo.yml" />
+    <None Include=".dockerignore" />
+  </ItemGroup>
+</Project>
