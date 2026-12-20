@@ -214,7 +214,7 @@ picture, because it is the one people look at first and the one nobody thinks to
 | 2 | Data model and availability engine | Done |
 | 3 | Booking API | Done |
 | 4 | Embeddable widget | Done |
-| 5 | The demo site, and preview | Planned |
+| 5 | The demo site, and preview | In progress |
 | 6 | Dashboard and onboarding | Planned |
 | 7 | Google / Microsoft / ICS sync | Planned |
 | 8 | Billing, observability, CI/CD | Planned |
@@ -345,9 +345,48 @@ stranger pointing at their own site to a booking taken on a page that looks like
 business. The dashboard is how an owner runs the business afterwards, which matters more in
 the long run and demonstrates nothing until there is something to run.
 
-Preview is committed here. How it is built is not: question 5 below has to be settled first,
-because the obvious implementation is impossible and the two that work trade different
-things away.
+**Built so far.** `src/PlugPlay.DemoSite` is one application serving both halves, on
+`http://localhost:5090`. The salon page carries two literal script tags, a modal opener in
+the masthead and an inline panel in the booking section, and themes the inline one through
+all ten `--pp-*` custom properties into a warm brown that looks nothing like the widget's
+own slate. Preview takes a URL, screenshots it headlessly and runs the real widget over the
+image.
+
+The key is substituted into both pages server-side from `appsettings.Local.json`, which is
+not checked in and is watched for changes, so reseeding does not also mean restarting. The
+alternative was the harness trick of assembling the script tag in JavaScript, which works
+and would have meant the demo site never showing what a salon actually pastes.
+
+**Screenshot, not rehosting.** Settled before the work started. Fetching the page and
+rehosting it from our origin is interactive and is also a small browser to maintain: a
+client-rendered site comes back blank, the site's own API calls fail CORS from our origin,
+and its content security policy refuses our script. A screenshot was taken by a browser
+that really visited the page, so it is right whatever the page is built with. What it
+cannot do is scroll or be clicked behind the widget, which the page says rather than
+leaving someone to find out. Framing the target was never a candidate: `X-Frame-Options`
+and `frame-ancestors` refuse most sites, and the same origin policy stops a parent page
+injecting into the frame on the rest.
+
+**The origin check turned out not to be a problem**, which an earlier draft of this plan
+got wrong. That draft assumed preview would show the visitor's own salon, which needs an
+account they do not have yet. A public preview can only show the seeded demo salon, so the
+only origin involved is the demo site's own, and it goes in the seeded key's allow-list
+like the harness ports already do. No preview-scoped key, and nothing weakened.
+
+**Fetching a URL a stranger typed is still the sharp edge.** `TargetUrl` resolves the host
+and refuses the answer unless every address it gets back is routable on the public
+internet: loopback, RFC 1918, carrier-grade NAT, link-local and the cloud metadata endpoint
+at `169.254.169.254` among them. Checking the hostname alone would not do, because a name
+resolves to whatever its owner wants, including `127.0.0.1`. Redirects are checked again
+inside the browser through a route handler, since a redirect is a second URL that the first
+check never saw. `tests/PlugPlay.DemoSite.Tests` is 55 cases over that, including the
+addresses either side of each private block.
+
+**Still open in this phase.** Preview shows demo services rather than the visitor's own,
+which is the only thing it can do before accounts exist, and the page does not say so as
+plainly as it might. The capture is desktop width only. Long pages are cut at 4000px. A
+cookie banner on the target site is captured along with everything else, and there is no
+general way to dismiss one.
 
 ### Phase 6, dashboard and onboarding
 
@@ -406,28 +445,10 @@ These need an answer before the phase that depends on them.
    Calendar, do we follow it or put it back?
 4. Data residency, phase 8. EU-only hosting is likely needed. Worth settling before picking
    a region and a mail provider.
-5. How preview is built, phase 5. The feature is committed; the mechanism is not.
 
-   Framing the target site is not a candidate and never will be. Most sites send
-   `X-Frame-Options` or a `frame-ancestors` policy, and even where framing is allowed the
-   same origin policy stops a parent page reaching into the frame to inject anything. It is
-   the first thing anyone proposes, so it is written down here as closed rather than left
-   to be rediscovered.
-
-   The two that work: fetch the page server-side and rehost it from our own origin with the
-   script tag added, or screenshot it headlessly and run the real widget over the image.
-   Rehosting is faithful right up until it is not, and it fails worst on the sites most
-   worth previewing, the ones rendered client-side, where it returns a blank page. The
-   screenshot cannot be scrolled or clicked behind the widget, but it does not break, and
-   phase 4 already brought in the headless browser that takes it.
-
-   Two things land on whichever is chosen. The preview runs on our origin, which no salon's
-   key lists, so `WidgetKeyFilter` refuses the call: either the preview origin goes on every
-   key, which weakens a check built on purpose, or preview gets a short-lived key of its own.
-   And it fetches a URL a stranger typed, from our server, which is a server side request
-   forgery hole unless the resolved address is checked against private ranges on the first
-   request and again after every redirect. Worth saying out loud before anybody writes the
-   fetch.
+Question 5, how preview is built, was answered when phase 5 started: a screenshot with the
+real widget over it. The reasoning is in the phase 5 section rather than here, because it
+is a decision now and not a question.
 
 ## Running it
 

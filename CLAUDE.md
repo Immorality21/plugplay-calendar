@@ -17,11 +17,30 @@ npm --prefix src/PlugPlay.Widget install
 npm --prefix src/PlugPlay.Widget run dev                 # harness on :5173
 ```
 
+For the phase 5 demo site and the preview tool, on `http://localhost:5090`:
+
+```bash
+npm --prefix src/PlugPlay.Widget run build               # it serves the built bundle
+dotnet run --project src/PlugPlay.DemoSite
+```
+
+It needs the seeded publishable key in
+`src/PlugPlay.DemoSite/appsettings.Local.json`, which is not checked in:
+
+```json
+{ "PlugPlay": { "PublishableKey": "pk_test_..." } }
+```
+
+That file is watched, so a reseed means editing it and refreshing, not restarting. Without
+it both pages still render and the widget on them does not, and the log says so.
+
 Then open `http://localhost:5173/demo/?key=<the key the seeder printed>`. Add
 `&mode=modal` or `&theme=1` to exercise the other paths.
 
 `dotnet test` needs a running Docker daemon: the integration tests start their own
-Postgres through Testcontainers and apply the real migrations.
+Postgres through Testcontainers and apply the real migrations. `PlugPlay.DemoSite.Tests` is
+the exception and needs nothing: it is 55 cases over the address checking that stands
+between preview and the cloud metadata endpoint.
 
 ## The end-to-end suite
 
@@ -32,12 +51,15 @@ npm --prefix tests/PlugPlay.Widget.E2E test
 ```
 
 That last command is the whole thing: it brings up Postgres, builds and starts the API on
-:5080, starts the harness on :5173, reseeds the salon and runs Chromium against it. Nothing
-has to be running first, and nothing is left running after.
+:5080, the harness on :5173 and the demo site on :5090, reseeds the salon and runs Chromium
+against all of it. Nothing has to be running first, and nothing is left running after.
 
 Global setup reseeds with `--fresh` every time and writes the publishable key and the two
 time-off dates to `tests/PlugPlay.Widget.E2E/seed.json` for the specs to read. Those dates
-move with the day the seed ran, so a spec asks for them rather than hard-coding one.
+move with the day the seed ran, so a spec asks for them rather than hard-coding one. It also
+writes the key to the demo site's `appsettings.Local.json` and then waits for the demo site
+to serve it, because that file reaches a process which is already running and a
+configuration watcher is not instant.
 
 Playwright has both servers answering before it runs global setup, which is why the API
 server's own command is the one that compiles the project. A `dotnet build` in global setup
@@ -82,6 +104,14 @@ instant from a caller should do the same before it reaches a query.
 The availability check before an insert is a courtesy. Postgres raises SQLSTATE 23P01 and
 the handler turns it into a 409. Hand-written SQL in its own migration, since EF cannot
 model it.
+
+**Two script tags on one page means the bundle is evaluated twice.** Each evaluation gets
+its own `BookingElement` class and only the first is the one `customElements` knows about,
+so `createWidget` asks the registry for the constructor instead of using the class in
+scope. Constructing the unregistered one throws "Illegal constructor" and the second widget
+silently never appears. The harness cannot catch this, because a module script has no
+`document.currentScript` and can therefore only ever carry one widget; the demo site specs
+are what cover it.
 
 **In the widget, do not declare theme defaults on `:host`.** A custom property set on an
 element beats one inherited from its ancestors, so the host page could never override it.
