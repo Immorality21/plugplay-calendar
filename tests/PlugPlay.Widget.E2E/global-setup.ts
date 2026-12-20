@@ -33,9 +33,46 @@ async function globalSetup(): Promise<void> {
 
   writeFileSync(fileURLToPath(new URL('./seed.json', import.meta.url)), JSON.stringify(seed, null, 2));
 
+  // The demo site reads its publishable key from this file and watches it for changes, so
+  // writing it here reaches a server that is already running. Which it is: Playwright has
+  // every webServer answering before this runs.
+  writeFileSync(
+    `${root}src/PlugPlay.DemoSite/appsettings.Local.json`,
+    JSON.stringify({ PlugPlay: { PublishableKey: seed.key } }, null, 2),
+  );
+
+  await waitForDemoSiteKey(seed.key);
+
   console.log(
     `Seeded: key ${seed.key}, closed ${seed.closedDate}, afternoon off ${seed.shortenedDate}.`,
   );
+}
+
+/**
+ * Blocks until the demo site is serving the key that was just seeded.
+ *
+ * The file above reaches a process that is already running, through a configuration
+ * watcher, and a watcher is not instant. Without this the first test can load the salon
+ * page while it still carries the previous run's key, and the widget on it answers 403:
+ * a failure that looks like the widget and is really a race.
+ */
+async function waitForDemoSiteKey(key: string): Promise<void> {
+  const deadline = Date.now() + 30_000;
+
+  while (Date.now() < deadline) {
+    try {
+      const html = await (await fetch('http://localhost:5090/')).text();
+      if (html.includes(key)) {
+        return;
+      }
+    } catch {
+      /* Still starting. */
+    }
+
+    await new Promise((resume) => setTimeout(resume, 250));
+  }
+
+  throw new Error('The demo site never picked up the seeded key from appsettings.Local.json.');
 }
 
 function run(command: string, args: string[]): string {
