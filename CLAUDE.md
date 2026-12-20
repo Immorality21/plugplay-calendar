@@ -1,0 +1,77 @@
+# Working in this repository
+
+Read [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md) first. It holds the
+decisions and the reasons behind them, which phase the work is in, what has been
+deliberately left out, and the questions still open. This file covers only the house
+rules that are easy to break by accident.
+
+## Running it
+
+```bash
+docker compose up -d                                     # Postgres :5432, Mailpit :8025
+dotnet tool restore                                      # the EF CLI, pinned in .config
+dotnet dotnet-ef database update --project src/PlugPlay.Infrastructure
+dotnet run --project src/PlugPlay.Api -- --seed          # one salon, prints its key
+dotnet run --project src/PlugPlay.Api --urls http://localhost:5080
+npm --prefix src/PlugPlay.Widget install
+npm --prefix src/PlugPlay.Widget run dev                 # harness on :5173
+```
+
+Then open `http://localhost:5173/demo/?key=<the key the seeder printed>`. Add
+`&mode=modal` or `&theme=1` to exercise the other paths.
+
+`dotnet test` needs a running Docker daemon: the integration tests start their own
+Postgres through Testcontainers and apply the real migrations.
+
+## Conventions
+
+**No `DbSet` properties on `AppDbContext`.** Entities reach the model through
+`ApplyConfigurationsFromAssembly`; callers use `Set<T>()`. Adding a table means adding one
+`IEntityTypeConfiguration`.
+
+**Pin table names with `ToTable`** in those configurations. Without the `DbSet` property
+names, EF would otherwise derive singular names and silently rename five tables.
+
+**Primary constructors, with no `private readonly` field mirroring the parameter.**
+Reference the parameter directly. Skip them where a constructor body is needed for
+validation, or where a type has more than one construction path.
+
+**Plain prose in comments, docs and commit messages.** No em dashes; use a colon, a comma
+or a full stop. Avoid the usual machine-written vocabulary and formulaic openers, and
+watch repetition as much as word choice. Real typography stays, such as an en dash in
+`10:00-11:30`.
+
+**Keep the roadmap artifact in step with the plan.** The phase table in the plan and
+[`docs/roadmap.html`](docs/roadmap.html) change in the same commit. The artifact is
+published from that file; its URL is in the plan.
+
+## Traps worth knowing before touching the code
+
+**Every tenant shares one set of tables and the database enforces nothing.** There is no
+row level security. Separation is a query filter attached by reflection to everything
+implementing `ITenantScoped`. A new entity that forgets that interface gets no filter and
+is silently global. `TenantIsolationTests` is what stands between a refactor and a leak;
+if you change `AppDbContext`, run it.
+
+**Npgsql rejects a `DateTimeOffset` whose offset is not zero** for a `timestamptz` column.
+`TimeZoneExtensions.ToInstant` normalises to UTC for this reason. Anything taking an
+instant from a caller should do the same before it reaches a query.
+
+**Double-booking is prevented by a GiST exclusion constraint, not by application code.**
+The availability check before an insert is a courtesy. Postgres raises SQLSTATE 23P01 and
+the handler turns it into a 409. Hand-written SQL in its own migration, since EF cannot
+model it.
+
+**In the widget, do not declare theme defaults on `:host`.** A custom property set on an
+element beats one inherited from its ancestors, so the host page could never override it.
+Each public `--pp-*` name is read into a private `--_*` name with a fallback.
+
+**The widget does no time-zone arithmetic.** The API answers in the salon's own offset, so
+a slot's date is its first ten characters and its time the next five. Date arithmetic for
+the week strip runs in UTC on plain date strings.
+
+## Before committing
+
+`dotnet build` and `dotnet test` from the root, and
+`npm --prefix src/PlugPlay.Widget run build` if the widget changed. After any model
+change, `dotnet dotnet-ef migrations has-pending-model-changes` should report none.
