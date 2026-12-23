@@ -74,3 +74,6 @@ appsettings.Local.json
 
 # Copied in from the widget build by the DemoSite project, not authored here.
 src/PlugPlay.DemoSite/wwwroot/w.js
+
+# Written by demo-local/start.ps1: the public address last used on this machine.
+demo-local/public-url.txt

@@ -1,0 +1,49 @@
+# Puts the demo behind one public address. Third file on top of the two in the root.
+# Paths are relative to the repository root, because the first compose file sets that.
+# Only the gateway is published, and only on this machine; Tailscale Funnel exposes it.
+services:
+  postgres:
+    ports: !reset []
+    restart: unless-stopped
+
+  mailpit:
+    ports: !reset []
+
+  # The seeder only knows localhost origins, so this adds the public one after it.
+  allow-origin:
+    image: postgres:18-alpine
+    environment:
+      PGPASSWORD: plugplay
+      PUBLIC_URL: ${PUBLIC_URL:?set by start.ps1}
+    entrypoint: ["sh", "-c"]
+    command:
+      - >-
+        echo "UPDATE \"WidgetKeys\" SET \"AllowedOrigins\" = array_append(\"AllowedOrigins\", :'origin')"
+        "WHERE \"Key\" = 'pk_test_demokeyforcomposerunsxyz' RETURNING \"AllowedOrigins\";"
+        | psql -h postgres -U plugplay -d plugplay -v ON_ERROR_STOP=1 -v origin="$$PUBLIC_URL"
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    restart: "no"
+
+  api:
+    ports: !reset []
+    depends_on:
+      allow-origin:
+        condition: service_completed_successfully
+
+  demo:
+    ports: !reset []
+    environment:
+      PlugPlay__ApiBase: ${PUBLIC_URL:?set by start.ps1}
+
+  gateway:
+    image: caddy:2-alpine
+    ports:
+      - "127.0.0.1:5088:8080"
+    volumes:
+      - ./demo-local/Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      - api
+      - demo
+    restart: unless-stopped
